@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an idea or a new public-data source
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a new source, link its public API docs. Paid APIs and HTML scraping are out of scope.
+    validations:
+      required: true

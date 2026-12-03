@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/shellhaki/productivity-wrapped/security/advisories/new
+    about: Please report vulnerabilities privately.
+  - name: Remove my data
+    url: https://github.com/shellhaki/productivity-wrapped#how-it-works
+    about: Use the app's /remove page to delete your data and block your handle.

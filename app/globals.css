@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #000000;
+  --deep: #071233;
+  --blue: #0b1f5c;
+  --mist: #9fb3ff;
+  --accent: #7cffb2;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-deep: var(--deep);
+  --color-blue: var(--blue);
+  --color-mist: var(--mist);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+  background: var(--ink);
+}
+
+body {
+  background: radial-gradient(120% 80% at 50% 0%, var(--deep) 0%, var(--ink) 70%);
+  color: #fff;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

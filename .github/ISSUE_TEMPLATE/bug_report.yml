@@ -1,0 +1,28 @@
+name: Bug report
+description: Something is wrong or broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the page or API route. Don't paste anyone else's private Wrapped link.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to /find/...\n2. Tick ...\n3. ..."
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source involved
+      multiple: true
+      options: [GitHub, DEV, Medium, npm, Hacker News, Codeforces, LeetCode, None / not sure]
