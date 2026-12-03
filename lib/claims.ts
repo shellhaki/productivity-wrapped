@@ -1,7 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { sql } from './db';
+import { blueskyProof } from './sources/bluesky';
 import { devProof } from './sources/dev';
 import { githubProof } from './sources/github';
+import { lichessProof } from './sources/lichess';
+import { mastodonProof } from './sources/mastodon';
 import { linksTo, type ClaimSource } from './sources';
 import type { SourceId } from './types';
 import type { Handles } from './wraps';
@@ -13,7 +16,13 @@ export function newCode(): string {
 }
 
 export async function proofFor(source: ClaimSource, handle: string) {
-  return source === 'github' ? githubProof(handle) : devProof(handle);
+  switch (source) {
+    case 'github': return githubProof(handle);
+    case 'dev': return devProof(handle);
+    case 'bluesky': return blueskyProof(handle);
+    case 'mastodon': return mastodonProof(handle);
+    case 'lichess': return lichessProof(handle);
+  }
 }
 
 export async function verifiedClaims(wrapId: string): Promise<{ source: ClaimSource; handle: string }[]> {

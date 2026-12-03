@@ -1,4 +1,8 @@
-import type { Activity, FetchResult, SourceId } from './types';
+import { MONTHS, WEEKDAYS } from './months';
+import { ADAPTERS } from './sources';
+import type { Activity, ActivityType, FetchResult, Highlight, SourceId, World } from './types';
+
+export { MONTHS, WEEKDAYS };
 
 /** Date parts of an activity in the user's time zone. Bare dates are already local. */
 export function localParts(at: string, tz: string): { date: string; hour: number | null; minute: number | null } {
@@ -58,13 +62,24 @@ export type Stats = {
   topPost: { title: string; url?: string; source: string; score: number } | null;
   comments: number;
   solves: number;
-  /** Counts used by the twin's activity mix: commit, pr, review, issue, post, solve. */
-  mix: [number, number, number, number, number, number];
+  /** Countable totals per activity type (a game, an edit, an episode…). */
+  byType: Partial<Record<ActivityType, number>>;
+  /** Parts of life online with any activity, biggest first. */
+  worlds: { world: World; count: number; sources: SourceId[] }[];
+  /** Source-specific slides from every ticked source, best first. */
+  highlights: Highlight[];
+  games: number;
+  films: number;
+  episodes: number;
+  edits: number;
+  videos: number;
+  scrobbles: number;
+  likes: number;
+  /** Counts used by the twin's activity mix. See MIX_NAMES in twin.ts. */
+  mix: number[];
   coverage: Partial<Record<SourceId, { coverage: 'full' | 'partial'; note?: string }>>;
 };
 
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /**
  * All year figures, from the activities of the sources the user ticked.
@@ -195,9 +210,25 @@ export function computeStats(results: Partial<Record<SourceId, FetchResult>>, tz
   }
 
   const posts = all.filter((a) => a.type === 'post');
-  const postScore = (a: Activity) => (a.metrics?.reactions ?? 0) + (a.metrics?.points ?? 0) + (a.metrics?.comments ?? 0);
+  const postScore = (a: Activity) => (a.metrics?.reactions ?? 0) + (a.metrics?.points ?? 0) + (a.metrics?.comments ?? 0) + (a.metrics?.likes ?? 0);
   const best = [...posts].sort((a, b) => postScore(b) - postScore(a) || a.at.localeCompare(b.at))[0];
   const solves = all.filter((a) => a.type === 'solve').length;
+
+  const byType: Stats['byType'] = {};
+  for (const a of all) if (countable(a)) byType[a.type] = (byType[a.type] ?? 0) + a.count;
+  const worldMap = new Map<World, { count: number; sources: SourceId[] }>();
+  for (const id of sources) {
+    const n = bySource[id] ?? (results[id]?.highlights?.length ? 1 : 0);
+    if (!n) continue;
+    const w = ADAPTERS[id].world;
+    const cur = worldMap.get(w) ?? { count: 0, sources: [] };
+    cur.count += bySource[id] ?? 0;
+    cur.sources.push(id);
+    worldMap.set(w, cur);
+  }
+  const worlds = [...worldMap.entries()].map(([world, v]) => ({ world, ...v })).sort((a, b) => b.count - a.count || a.world.localeCompare(b.world));
+  const highlights = sources.flatMap((id) => results[id]?.highlights ?? []).sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id));
+  const sumType = (t: ActivityType, src?: SourceId) => all.filter((a) => a.type === t && (!src || a.source === src) && countable(a)).reduce((n, a) => n + a.count, 0);
 
   const coverage: Stats['coverage'] = {};
   for (const id of sources) coverage[id] = { coverage: results[id]!.coverage, note: results[id]!.note };
@@ -211,7 +242,15 @@ export function computeStats(results: Partial<Record<SourceId, FetchResult>>, tz
     topPost: best ? { title: best.title ?? 'Untitled', url: best.url, source: best.source, score: postScore(best) } : null,
     comments: all.filter((a) => a.type === 'comment').length,
     solves,
-    mix: [github?.commits ?? 0, github?.prs ?? 0, github?.reviews ?? 0, github?.issues ?? 0, posts.length, solves],
+    byType, worlds, highlights,
+    games: sumType('game'),
+    films: sumType('watch', 'letterboxd'),
+    episodes: sumType('watch', 'anilist'),
+    edits: sumType('edit'),
+    videos: sumType('video'),
+    scrobbles: results.lastfm?.totals?.scrobbles ?? 0,
+    likes: all.reduce((n, a) => n + (a.metrics?.likes ?? 0), 0),
+    mix: [github?.commits ?? 0, github?.prs ?? 0, github?.reviews ?? 0, github?.issues ?? 0, posts.length, solves, sumType('game'), sumType('watch') + sumType('read'), sumType('edit'), sumType('video')],
     coverage,
   };
 }
