@@ -4,21 +4,23 @@ Thanks for helping. Bug reports, fixes and new public-data sources are all welco
 
 ## Getting started
 
-1. Use Node 24 (see `.nvmrc`) and pnpm 10.
-2. `pnpm install`
+1. Use Bun 1.4+ as the package manager and Node 24 (see `.nvmrc`) for `next build`.
+2. `bun install`
 3. `cp .env.example .env.local` and fill it in. A local Postgres works: `createdb productivity_wrapped && psql productivity_wrapped -f schema.sql`.
-4. `pnpm dev`
+4. `bun run dev`
 
 ## Before you open a pull request
 
-Run all four; CI runs the same:
+Run these; CI runs the same, plus a Cloudflare Worker build:
 
 ```bash
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+bun run lint
+bun run typecheck
+bun run test
+bun run build
 ```
+
+If you touch server code, also check it on the Workers runtime: `bun run preview` (needs `.dev.vars`, see `.dev.vars.example`).
 
 - Tests never touch the network. Mock `fetch` with `tests/helpers.ts` and add a trimmed fixture under `tests/fixtures/`.
 - Every external response is validated with zod.

@@ -1,0 +1,9 @@
+# Copy to .dev.vars for `bun run preview` (local Workers runtime). Never commit .dev.vars.
+NEXTJS_ENV=development
+# workerd can't use Unix sockets: use TCP
+DATABASE_URL=postgres://user:password@localhost:5432/productivity_wrapped
+GITHUB_TOKEN=
+SESSION_SECRET=
+CRON_SECRET=
+APP_URL=http://localhost:8787
+LLM_API_KEY=

@@ -1,32 +1,71 @@
-import { Pool, type PoolClient, type QueryResultRow } from 'pg';
+import { Client, Pool, type QueryResultRow } from 'pg';
+
+type Q = <R extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<R[]>;
+
+/**
+ * Cloudflare Workers forbid reusing a socket opened by another request, so there each query
+ * (or transaction) opens and closes its own connection. With Hyperdrive in front, that is cheap.
+ * Everywhere else (Vercel, local) one pool per process is reused.
+ */
+const onWorkers = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+
+async function connectionString(): Promise<string> {
+  if (onWorkers) {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+    const env = (await getCloudflareContext({ async: true })).env as { HYPERDRIVE?: { connectionString: string } };
+    if (env.HYPERDRIVE?.connectionString) return env.HYPERDRIVE.connectionString;
+  }
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is not set');
+  return url;
+}
 
 const g = globalThis as unknown as { __pwPool?: Pool };
 
-function pool(): Pool {
-  if (!g.__pwPool) {
-    const url = process.env.DATABASE_URL;
-    if (!url) throw new Error('DATABASE_URL is not set');
-    g.__pwPool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 10_000 });
-  }
+async function pool(): Promise<Pool> {
+  if (!g.__pwPool) g.__pwPool = new Pool({ connectionString: await connectionString(), max: 5, idleTimeoutMillis: 10_000 });
   return g.__pwPool;
+}
+
+async function withClient<T>(fn: (q: Q) => Promise<T>): Promise<T> {
+  const client = new Client({ connectionString: await connectionString() });
+  // The Workers socket reports a late "socket has been closed" after end(); without a listener
+  // that becomes an unhandled rejection. Errors during queries still reject the query itself.
+  let ending = false;
+  client.on('error', (e) => {
+    if (!ending) console.error('postgres connection error:', e.message);
+  });
+  await client.connect();
+  try {
+    return await fn(async (text, params = []) => (await client.query(text, params)).rows);
+  } finally {
+    ending = true;
+    await client.end().catch(() => {});
+  }
 }
 
 /** Parameterised query. Never build SQL from input. */
 export async function sql<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []): Promise<T[]> {
-  const res = await pool().query<T>(text, params);
-  return res.rows;
+  if (onWorkers) return withClient((q) => q<T>(text, params));
+  return (await (await pool()).query<T>(text, params)).rows;
 }
 
-export async function tx<T>(fn: (q: <R extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>): Promise<T> {
-  const client: PoolClient = await pool().connect();
+export async function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
+  const run = async (q: Q) => {
+    await q('begin');
+    try {
+      const out = await fn(q);
+      await q('commit');
+      return out;
+    } catch (e) {
+      await q('rollback');
+      throw e;
+    }
+  };
+  if (onWorkers) return withClient(run);
+  const client = await (await pool()).connect();
   try {
-    await client.query('begin');
-    const out = await fn(async (text, params = []) => (await client.query(text, params)).rows);
-    await client.query('commit');
-    return out;
-  } catch (e) {
-    await client.query('rollback');
-    throw e;
+    return await run(async (text, params = []) => (await client.query(text, params)).rows);
   } finally {
     client.release();
   }

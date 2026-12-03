@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "productivity-wrapped",
+  // Custom entry: OpenNext's fetch handler plus a cron handler (see worker.ts).
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Must match "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "productivity-wrapped"
+    }
+  ],
+  // Daily cleanup of expired unclaimed Wrapped (same job as vercel.json).
+  "triggers": {
+    "crons": ["0 4 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "LLM_BASE_URL": "https://api.meta.ai/v1",
+    "LLM_MODEL": "muse-spark-1.3-contributor",
+    "ENABLE_LEETCODE": "0"
+  }
+  // Optional, recommended: Hyperdrive in front of Postgres. Create it with
+  //   bunx wrangler hyperdrive create productivity-wrapped-db --connection-string="$DATABASE_URL"
+  // then uncomment and paste the id. lib/db.ts prefers HYPERDRIVE over DATABASE_URL.
+  // "hyperdrive": [
+  //   {
+  //     "binding": "HYPERDRIVE",
+  //     "id": "<HYPERDRIVE_ID>",
+  //     "localConnectionString": "postgres://localhost:5432/productivity_wrapped"
+  //   }
+  // ]
+  // Secrets (bunx wrangler secret put NAME): DATABASE_URL, GITHUB_TOKEN, SESSION_SECRET,
+  // CRON_SECRET, APP_URL, and optionally LLM_API_KEY.
+}

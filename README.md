@@ -15,23 +15,59 @@ You don't connect accounts or upload anything. Nothing is combined until you tic
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript strict, Cache Components), Tailwind CSS 4, Motion, Postgres (Neon) with raw SQL through `pg`, zod for every external response, `next/og` for share images, and Vitest.
+Next.js 16 (App Router, TypeScript strict), Tailwind CSS 4, Motion, Postgres (Neon) with raw SQL through `pg`, zod for every external response, `next/og` for share images, and Vitest. Bun is the package manager. Deploys to **Cloudflare Workers** (OpenNext) or Vercel.
 
 ## Setup
 
-Needs Node 24 (`.nvmrc`; 20.9+ works), pnpm 10 and Postgres.
+Needs Bun 1.4+, Node 24 (`.nvmrc`; 20.9+ works, `next build` runs on Node) and Postgres.
 
 ```bash
-pnpm install
-cp .env.example .env.local        # fill in the values (see below)
-psql "$DATABASE_URL" -f schema.sql   # or: pnpm db:schema
-pnpm dev                          # http://localhost:3000
-pnpm test                         # unit tests (fixtures; no network)
-pnpm build
+bun install
+cp .env.example .env.local           # fill in the values (see below)
+psql "$DATABASE_URL" -f schema.sql   # or: bun run db:schema
+bun run dev                          # http://localhost:3000
+bun run test                         # unit tests (fixtures; no network)
+bun run build
 ```
 
 To run locally against a local Postgres: `createdb productivity_wrapped`, then use
 `DATABASE_URL=postgres:///productivity_wrapped?host=/tmp` (adjust the socket path).
+
+### Deploy on Cloudflare Workers
+
+The app runs on Workers through the [OpenNext Cloudflare adapter](https://opennext.js.org/cloudflare). Config: `wrangler.jsonc`, `open-next.config.ts`, `worker.ts`.
+
+1. Create a Postgres database (Neon works) and run `schema.sql` against it once.
+2. `bunx wrangler login`
+3. Recommended: put Hyperdrive in front of Postgres, so each request gets a pooled connection:
+   `bunx wrangler hyperdrive create productivity-wrapped-db --connection-string="$DATABASE_URL"`,
+   then uncomment the `hyperdrive` block in `wrangler.jsonc` and paste the id. Without it, the app connects
+   with `DATABASE_URL` directly.
+4. Set the secrets, once:
+   ```bash
+   for s in DATABASE_URL GITHUB_TOKEN SESSION_SECRET CRON_SECRET APP_URL; do bunx wrangler secret put $s; done
+   bunx wrangler secret put LLM_API_KEY   # optional
+   ```
+   Plain settings (`LLM_BASE_URL`, `LLM_MODEL`, `ENABLE_LEETCODE`) are `vars` in `wrangler.jsonc`.
+5. `bun run deploy`. This builds, uploads the prerendered pages to the static-assets cache and deploys.
+   To deploy from GitHub instead, add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets
+   and run the **Deploy to Cloudflare Workers** workflow.
+
+The daily cleanup runs from a Workers cron trigger (`triggers.crons` in `wrangler.jsonc`). Its `scheduled`
+handler in `worker.ts` calls `/api/cron/cleanup` with `CRON_SECRET`.
+
+Preview on the real Workers runtime locally: `cp .dev.vars.example .dev.vars`, fill it in, and run `bun run preview`
+(http://localhost:8787). After editing `wrangler.jsonc`, run `bun run cf-typegen`.
+
+Workers-specific choices:
+
+- **Next.js is pinned to 16.4.6.** With Next 16.5.0, every request on `@opennextjs/cloudflare` 1.20.19 returns
+  500 (opennextjs/opennextjs-cloudflare#1530). Upgrade once the adapter supports 16.5.
+- **Cache Components is off.** On Workers, resuming a partially prerendered route breaks hydration. The app
+  caches nothing at page level anyway: pages load their data on the client.
+- **Postgres on Workers** opens one connection per query or transaction, because Workers cannot reuse a socket
+  across requests. Hyperdrive makes that cheap. On Node (Vercel, local) a normal pool is used.
+- The Worker bundle is about 2.3 MiB gzipped, which fits the 3 MiB Workers Free limit.
 
 ### Deploy on Vercel
 
@@ -47,7 +83,7 @@ To run locally against a local Postgres: `createdb productivity_wrapped`, then u
 | `GITHUB_TOKEN` | yes | Server-only GitHub token. A fine-grained token with no extra permissions is enough, because the app reads public data only |
 | `APP_URL` | yes | Public base URL, used for metadata and share links |
 | `SESSION_SECRET` | yes | Random string (16+ characters) that signs the session cookie. **Not in the spec's list.** Added because the spec asks for a signed cookie |
-| `CRON_SECRET` | yes on Vercel | Protects the cleanup cron. **Not in the spec's list** |
+| `CRON_SECRET` | yes when deployed | Protects the cleanup cron. **Not in the spec's list** |
 | `LLM_API_KEY` | no | Turns on model-written sentences. Without it, the app uses templates |
 | `LLM_BASE_URL` | no | Default `https://api.meta.ai/v1` (Meta Model API, OpenAI-compatible Chat Completions) |
 | `LLM_MODEL` | no | Default `muse-spark-1.3-contributor` |
@@ -115,7 +151,7 @@ A part counts only if a ticked source can measure it, and the total is rescaled 
 
 ## Tests
 
-`pnpm test` covers every adapter (with fixtures and a fake `fetch`: success, not found, rate limit and outage), metrics and time zones, the score, archetypes, twin similarity, the narrative check, and session signing and access rules.
+`bun run test` covers every adapter (with fixtures and a fake `fetch`: success, not found, rate limit and outage), metrics and time zones, the score, archetypes, twin similarity, the narrative check, and session signing and access rules.
 
 ## Contributing
 

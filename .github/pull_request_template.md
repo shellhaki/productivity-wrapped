@@ -4,6 +4,6 @@
 
 ## Checks
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass
+- [ ] `bun run lint`, `bun run typecheck`, `bun run test` and `bun run build` pass
 - [ ] New behaviour has tests (fixtures, no network)
 - [ ] No new personal data is collected or shown (see the privacy page)
