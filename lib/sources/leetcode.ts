@@ -33,6 +33,7 @@ async function query(handle: string) {
 export const leetcode: SourceAdapter = {
   id: 'leetcode',
   label: 'LeetCode',
+  world: 'puzzles',
   noun: 'LeetCode user',
   handlePattern: /^[A-Za-z0-9_-]{1,30}$/,
   normalize: (h) => h.trim(),

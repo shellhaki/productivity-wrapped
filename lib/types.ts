@@ -1,8 +1,29 @@
-export const SOURCE_IDS = ['github', 'dev', 'medium', 'npm', 'hn', 'codeforces', 'leetcode'] as const;
+export const SOURCE_IDS = [
+  'github', 'dev', 'medium', 'npm', 'hn', 'codeforces', 'leetcode',
+  'bluesky', 'mastodon', 'chesscom', 'lichess', 'letterboxd', 'anilist', 'wikipedia', 'lastfm', 'youtube',
+] as const;
 export type SourceId = (typeof SOURCE_IDS)[number];
 
 export type ActivityType =
-  | 'contribution' | 'repo' | 'pr' | 'review' | 'issue' | 'release' | 'post' | 'comment' | 'solve';
+  | 'contribution' | 'repo' | 'pr' | 'review' | 'issue' | 'release' | 'post' | 'comment' | 'solve'
+  | 'game' | 'watch' | 'read' | 'listen' | 'edit' | 'video';
+
+/** What part of life online a source belongs to. Drives slide colours and the "worlds" slide. */
+export type World = 'code' | 'writing' | 'social' | 'games' | 'film' | 'anime' | 'music' | 'knowledge' | 'video' | 'puzzles';
+
+/** One picture-able item in a list highlight (a film, an artist, a post). */
+export type HighlightItem = { name: string; sub?: string; value?: number; url?: string; image?: string };
+
+/**
+ * A source-specific moment worth a slide of its own: a top artist, a rating climb, a most-liked post.
+ * Every number is computed by the adapter from public data; `url` points at the evidence.
+ */
+export type Highlight = { id: string; source: SourceId; eyebrow: string; weight: number } & (
+  | { kind: 'stat'; value: number; unit: string; sub?: string; url?: string; decimals?: number }
+  | { kind: 'delta'; from: number; to: number; unit: string; sub?: string; url?: string }
+  | { kind: 'list'; title: string; items: HighlightItem[] }
+  | { kind: 'spotlight'; title: string; sub?: string; url?: string; image?: string; quote?: string }
+);
 
 /**
  * One piece of public activity.
@@ -39,11 +60,14 @@ export type FetchResult = {
   totals?: Record<string, number>;
   /** GitHub only: languages used the year before, to prove a language is new. */
   prevLanguages?: string[];
+  /** Source-specific slides, already computed. */
+  highlights?: Highlight[];
 };
 
 export interface SourceAdapter {
   id: SourceId;
   label: string;
+  world: World;
   /** Kind of thing the handle names on that site, for messages. */
   noun: string;
   handlePattern: RegExp;

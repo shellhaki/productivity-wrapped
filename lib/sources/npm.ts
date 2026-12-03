@@ -33,6 +33,7 @@ async function maintained(handle: string) {
 export const npm: SourceAdapter = {
   id: 'npm',
   label: 'npm',
+  world: 'code',
   noun: 'npm maintainer',
   handlePattern: /^[a-z0-9][a-z0-9._-]{0,213}$/,
   normalize: (h) => h.trim().replace(/^[@~]/, '').toLowerCase(),

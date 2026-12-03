@@ -34,6 +34,7 @@ function getUser(handle: string) {
 export const dev: SourceAdapter = {
   id: 'dev',
   label: 'DEV',
+  world: 'writing',
   noun: 'DEV user',
   handlePattern: /^[A-Za-z0-9_]{1,30}$/,
   normalize: (h) => h.trim().replace(/^@/, ''),

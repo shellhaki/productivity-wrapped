@@ -190,6 +190,7 @@ function langTag(l: { name: string } | null): string[] {
 export const github: SourceAdapter = {
   id: 'github',
   label: 'GitHub',
+  world: 'code',
   noun: 'GitHub user',
   handlePattern: /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/,
   normalize: (h) => h.trim().replace(/^@/, ''),

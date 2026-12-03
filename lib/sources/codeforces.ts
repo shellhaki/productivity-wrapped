@@ -36,6 +36,7 @@ async function info(handle: string) {
 export const codeforces: SourceAdapter = {
   id: 'codeforces',
   label: 'Codeforces',
+  world: 'puzzles',
   noun: 'Codeforces user',
   handlePattern: /^[A-Za-z0-9_.-]{3,24}$/,
   normalize: (h) => h.trim(),

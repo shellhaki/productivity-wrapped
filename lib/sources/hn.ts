@@ -23,6 +23,7 @@ const searchSchema = z.object({ hits: z.array(hitSchema), nbHits: z.number() });
 export const hn: SourceAdapter = {
   id: 'hn',
   label: 'Hacker News',
+  world: 'social',
   noun: 'Hacker News user',
   handlePattern: /^[A-Za-z0-9_-]{2,15}$/,
   normalize: (h) => h.trim(),

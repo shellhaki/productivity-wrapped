@@ -1,0 +1,9 @@
+version = 1
+
+[project]
+id = 'bc27b126-e31d-46dc-911b-50a634b2a6dc'
+name = 'wrapped'
+
+[environment]
+id = 'fd1af6ca-87e5-4872-b71c-d4785308b46b'
+name = 'prod'

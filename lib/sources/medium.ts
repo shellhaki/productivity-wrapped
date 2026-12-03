@@ -48,6 +48,7 @@ async function feed(handle: string) {
 export const medium: SourceAdapter = {
   id: 'medium',
   label: 'Medium',
+  world: 'writing',
   noun: 'Medium writer',
   handlePattern: /^[A-Za-z0-9_.]{1,50}$/,
   normalize: (h) => h.trim().replace(/^@/, ''),
