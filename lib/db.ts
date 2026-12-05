@@ -23,12 +23,14 @@ async function connectionString(): Promise<string> {
 const g = globalThis as unknown as { __pwPool?: Pool };
 
 async function pool(): Promise<Pool> {
-  if (!g.__pwPool) g.__pwPool = new Pool({ connectionString: await connectionString(), max: 5, idleTimeoutMillis: 10_000 });
+  // Bounded so one stalled upstream never wedges the process: with 6 sources
+  // loading in parallel, an unbounded wait looks like "loading forever".
+  if (!g.__pwPool) g.__pwPool = new Pool({ connectionString: await connectionString(), max: 10, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 8_000, statement_timeout: 20_000 });
   return g.__pwPool;
 }
 
 async function withClient<T>(fn: (q: Q) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: await connectionString() });
+  const client = new Client({ connectionString: await connectionString(), connectionTimeoutMillis: 8_000, statement_timeout: 20_000 });
   // The Workers socket reports a late "socket has been closed" after end(); without a listener
   // that becomes an unhandled rejection. Errors during queries still reject the query itself.
   let ending = false;
