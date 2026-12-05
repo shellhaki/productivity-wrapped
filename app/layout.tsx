@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { DM_Mono, Figtree, Gabarito } from 'next/font/google';
 import './globals.css';
+import { cn } from '@/lib/utils';
 
-const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
-const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
+const display = Gabarito({ variable: '--font-display', subsets: ['latin'], weight: ['700', '800', '900'] });
+const body = Figtree({ variable: '--font-body', subsets: ['latin'], weight: ['400', '500', '600', '700'] });
+const code = DM_Mono({ variable: '--font-code', subsets: ['latin'], weight: ['400', '500'] });
 
 export const metadata: Metadata = {
   title: 'Productivity Wrapped 2026',
@@ -11,11 +13,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || 'http://localhost:3000'),
 };
 
-export const viewport: Viewport = { themeColor: '#000000', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0a0a0a', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={cn('h-full', 'antialiased', display.variable, body.variable, code.variable, 'font-sans')}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

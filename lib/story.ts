@@ -5,6 +5,8 @@ import type { SourceId } from './types';
 
 export const SOURCE_LABELS: Record<SourceId, string> = {
   github: 'GitHub', dev: 'DEV', medium: 'Medium', npm: 'npm', hn: 'Hacker News', codeforces: 'Codeforces', leetcode: 'LeetCode',
+  bluesky: 'Bluesky', mastodon: 'Mastodon', chesscom: 'Chess.com', lichess: 'Lichess', letterboxd: 'Letterboxd',
+  anilist: 'AniList', wikipedia: 'Wikipedia', lastfm: 'Last.fm', youtube: 'YouTube',
 };
 
 export type Slide = { accent: string } & (

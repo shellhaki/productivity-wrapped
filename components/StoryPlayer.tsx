@@ -1,23 +1,32 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import gsap from 'gsap';
+import { useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Slide } from '@/lib/story';
+import { Button } from './ui/button';
 import { EvidenceProvider } from './Evidence';
 import { SlideView } from './Slides';
+
+/** Each story beat owns one flat candy field (Spotify mirror: full-bleed color, ink type). */
+export const CANDY_FIELDS = ['#ffd249', '#ffffff', '#ffc4ef', '#a4f6f8', '#f9a21f'] as const;
 
 type Props = { slides: Slide[]; wrapId?: string; owner?: boolean; claimed?: boolean; isPublic?: boolean; closeHref: string };
 
 export function StoryPlayer({ slides, wrapId, owner, claimed, isPublic, closeHref }: Props) {
-  // Only rendered after the client fetch, so window exists. `?s=3` opens slide 3 (1-based).
   const [i, setI] = useState(() => {
     const n = Number(new URLSearchParams(window.location.search).get('s'));
     return Number.isInteger(n) && n >= 1 ? Math.min(n, slides.length) - 1 : 0;
   });
   const [dir, setDir] = useState(1);
   const reduce = useReducedMotion();
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const stage = useRef<HTMLElement | null>(null);
+  const swipeBox = useRef<HTMLDivElement | null>(null);
+  const dirRef = useRef(dir);
+  useEffect(() => {
+    dirRef.current = dir;
+  }, [dir]);
 
   const go = useCallback(
     (d: number) => {
@@ -36,53 +45,93 @@ export function StoryPlayer({ slides, wrapId, owner, claimed, isPublic, closeHre
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
 
+  // Swipe on native listeners so the JSX stays free of plain-element handlers;
+  // anything interactive or marked data-noswipe never advances the story.
+  useEffect(() => {
+    const el = swipeBox.current;
+    if (!el) return;
+    let st: { x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => { st = { x: e.clientX, y: e.clientY }; };
+    const up = (e: PointerEvent) => {
+      const s0 = st;
+      st = null;
+      if (!s0) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('a,button,input,label,[data-noswipe]')) return;
+      const dx = e.clientX - s0.x;
+      const dy = e.clientY - s0.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        const d = dx < 0 ? 1 : -1;
+        dirRef.current = d;
+        setI((n) => Math.min(slides.length - 1, Math.max(0, n + d)));
+      } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        const d = e.clientX < window.innerWidth * 0.3 ? -1 : 1;
+        dirRef.current = d;
+        setI((n) => Math.min(slides.length - 1, Math.max(0, n + d)));
+      }
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointerup', up);
+    };
+  }, [slides.length]);
+
+  // One authored GSAP move per slide: the new beat sweeps in and its blocks pop.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || reduce) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(el, { x: dirRef.current * 72, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: 'expo.out' });
+      gsap.fromTo(
+        el.querySelectorAll('.s-anim'),
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.5, ease: 'expo.out', stagger: 0.07, delay: 0.08, overwrite: true },
+      );
+    });
+    return () => ctx.revert();
+  }, [i, reduce, slides.length]);
+
   const s = slides[i];
+  const field = CANDY_FIELDS[i % CANDY_FIELDS.length];
   return (
     <EvidenceProvider>
       <div
+        ref={swipeBox}
         className="fixed inset-0 overflow-hidden select-none touch-pan-y"
-        style={{ background: `radial-gradient(120% 90% at 50% 0%, #0b1f5c 0%, #071233 35%, #000 80%)` }}
-        onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; }}
-        onPointerUp={(e) => {
-          const st = start.current;
-          start.current = null;
-          if (!st) return;
-          const dx = e.clientX - st.x;
-          const dy = e.clientY - st.y;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) return go(dx < 0 ? 1 : -1);
-          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) go(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
-        }}
+        style={{ background: field, color: '#0a0a0a' }}
       >
-        <div className="absolute top-0 inset-x-0 z-20 flex gap-1 p-3" aria-hidden>
-          {slides.map((_, n) => (
-            <div key={n} className="h-1 flex-1 rounded-full bg-white/20 overflow-hidden">
-              <div className="h-full rounded-full" style={{ width: n <= i ? '100%' : '0%', background: n === i ? s.accent : '#fff', transition: reduce ? 'none' : 'width 200ms' }} />
+        <div className="absolute top-0 inset-x-0 z-20 flex gap-1.5 p-4" aria-hidden="true">
+          {slides.map((sl, n) => (
+            <div key={n} className="h-1.5 flex-1 rounded-full bg-black/15 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#0a0a0a]"
+                style={{ width: n <= i ? '100%' : '0%', transition: reduce ? 'none' : 'width 200ms ease-out' }}
+              />
             </div>
           ))}
         </div>
-        <div className="absolute top-6 right-4 z-20 flex items-center gap-4 text-sm text-white/70" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-          <span aria-live="polite">{i + 1} / {slides.length}</span>
-          <Link href={closeHref} className="rounded-full border border-white/30 px-3 py-1">Close</Link>
+        <div className="absolute top-7 right-4 z-20 flex items-center gap-3" data-noswipe>
+          <span aria-live="polite" className="tnum font-mono text-sm">{i + 1} / {slides.length}</span>
+          <Button variant="outline" size="sm" className="rounded-full border-black/25 bg-transparent text-[#0a0a0a] hover:bg-black/5" nativeButton={false} render={<Link href={closeHref} />}>Close</Button>
         </div>
-        <AnimatePresence mode="wait" initial={false} custom={dir}>
-          <motion.section
-            key={i}
-            className="absolute inset-0"
-            aria-roledescription="slide"
-            aria-label={`${i + 1} of ${slides.length}`}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir * 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -40 }}
-            transition={{ duration: reduce ? 0 : 0.22, ease: 'easeOut' }}
-          >
-            <SlideView s={s} ctx={{ wrapId, owner, claimed, isPublic }} />
-          </motion.section>
-        </AnimatePresence>
+        <section
+          key={i}
+          ref={stage as React.RefObject<HTMLElement>}
+          className="absolute inset-0"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} of ${slides.length}`}
+        >
+          <SlideView s={s} ctx={{ wrapId, owner, claimed, isPublic, field }} />
+        </section>
         <div className="sr-only">
-          <button onClick={() => go(-1)}>Previous slide</button>
-          <button onClick={() => go(1)}>Next slide</button>
+          <Button variant="link" onClick={() => go(-1)}>Previous slide</Button>
+          <Button variant="link" onClick={() => go(1)}>Next slide</Button>
         </div>
       </div>
     </EvidenceProvider>
   );
 }
+
+

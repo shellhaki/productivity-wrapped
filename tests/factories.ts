@@ -6,6 +6,7 @@ export function mkStats(o: Partial<Stats> = {}): Stats {
     tz: 'UTC', from: '2026-01-01', to: '2026-12-03', sources: ['github'], daily: {}, total: 100, bySource: {}, activeDays: 50, daysElapsed: 337,
     biggestDay: null, longestStreak: null, monthly: new Array(12).fill(0), monthsElapsed: 12, bestMonth: null, weekday: new Array(7).fill(0),
     weeksElapsed: 49, activeWeeks: 20, lateNight: null, lateNightCount: 0, github: null, npm: null, posts: 0, topPost: null, comments: 0, solves: 0,
+    byType: {}, worlds: [], highlights: [], games: 0, films: 0, episodes: 0, edits: 0, videos: 0, scrobbles: 0, likes: 0,
     mix: [0, 0, 0, 0, 0, 0], coverage: {},
     ...o,
   };

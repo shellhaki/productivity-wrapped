@@ -6,7 +6,17 @@ import { use, useEffect, useState } from 'react';
 import { SOURCE_LABELS } from '@/lib/story';
 import type { SourceId } from '@/lib/types';
 import { api, fmt } from './api';
+import { DevPublisher } from './DevPublisher';
+import { FilmstripButton } from './FilmstripButton';
 import { Progress } from './Progress';
+import { devMarkdown } from '@/lib/devMarkdown';
+import { slideContent } from '@/lib/slideContent';
+import { Button } from './ui/button';
+import { Checkbox } from './ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { useWrap } from './useWrap';
 import { NotFound } from './WrapClient';
 
@@ -15,8 +25,10 @@ type Twin = { status: string; message?: string; twin?: { handle: string; source:
 function Copy({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button
-      className="rounded-full border border-white/25 px-4 py-2 text-sm"
+    <Button
+      variant="outline"
+      size="sm"
+      className="rounded-full"
       onClick={async () => {
         await navigator.clipboard.writeText(text).catch(() => {});
         setDone(true);
@@ -24,7 +36,7 @@ function Copy({ text, label }: { text: string; label: string }) {
       }}
     >
       {done ? 'Copied' : label}
-    </button>
+    </Button>
   );
 }
 
@@ -51,12 +63,15 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="flex-1 px-6 sm:px-16 py-12 max-w-4xl w-full mx-auto space-y-16">
       <header className="space-y-4">
-        <p className="text-accent tracking-[0.3em] text-sm font-semibold">PRODUCTIVITY WRAPPED 2026 · SUMMARY</p>
-        <h1 className="text-5xl sm:text-7xl font-black break-words">{r.name}</h1>
+        <p className="font-mono text-sm text-muted-foreground">Summary · tap any figure for its evidence</p>
+        <h1 className="font-display font-black uppercase tracking-tight leading-[0.95] text-5xl sm:text-7xl break-words">{r.name}</h1>
         <p className="text-2xl sm:text-3xl font-semibold max-w-3xl">{roast ? r.narrative.roast.text : r.narrative.kind.text}</p>
         <div className="flex flex-wrap gap-4 items-center">
-          <Link href={`/w/${id}`} className="rounded-full bg-accent text-black font-bold px-6 py-3">Play the story</Link>
-          <label className="flex items-center gap-2"><input type="checkbox" className="size-5 accent-[#FF6B9A]" checked={roast} onChange={(e) => setRoast(e.target.checked)} /> Roast mode (habits only)</label>
+          <Button className="rounded-full font-bold" nativeButton={false} render={<Link href={`/w/${id}`} />}>Play the story</Button>
+          <div className="flex items-center gap-2">
+            <Checkbox id="roast" checked={roast} onCheckedChange={(v) => setRoast(v === true)} className="size-5" />
+            <Label htmlFor="roast">Roast mode (habits only)</Label>
+          </div>
         </div>
         <ul className="text-white/60 text-sm space-y-1">
           {(Object.keys(view.progress) as SourceId[]).map((s) => (
@@ -68,11 +83,11 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
       </header>
 
       <section aria-labelledby="ach" className="space-y-6">
-        <h2 id="ach" className="text-3xl sm:text-4xl font-black">What you achieved</h2>
+        <h2 id="ach" className="font-display text-4xl sm:text-5xl font-semibold uppercase tracking-tight">What you achieved</h2>
         {r.achievements.length === 0 && <p className="text-white/60">No public achievements to show yet for this range.</p>}
-        <ol className="space-y-5">
+        <ol className="divide-y divide-white/10 border-y border-white/10">
           {r.achievements.map((a) => (
-            <li key={a.id} className="border-l-4 border-accent pl-4">
+            <li key={a.id} className="py-4">
               <p className="text-xl font-bold">{a.title}</p>
               <p className="text-white/80">{a.detail}</p>
               {a.evidence.length > 0 && (
@@ -92,30 +107,28 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section aria-labelledby="score" className="space-y-6">
-        <h2 id="score" className="text-3xl sm:text-4xl font-black">Public output score</h2>
+        <h2 id="score" className="font-display text-4xl sm:text-5xl font-semibold uppercase tracking-tight">Public output score</h2>
         <p className="text-white/70">Private and offline work is invisible here, and activity is not the same as value.</p>
         {r.score.kind === 'not_enough' ? (
           <p className="text-xl">Not enough public data: {r.score.activeDays} active days, and a score needs 10.</p>
         ) : (
           <>
-            <p className="text-7xl font-black">{r.score.score} <span className="text-accent">{r.score.grade}</span></p>
+            <p className="tnum font-display font-black text-7xl">{r.score.score} <span className="text-accent">{r.score.grade}</span></p>
             <p className="text-xl">{r.score.gradeText}</p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm sm:text-base">
-                <thead className="text-white/50"><tr><th className="py-2 pr-4">Part</th><th className="pr-4">Inputs</th><th className="pr-4">Formula</th><th className="pr-4">Value</th><th>Points</th></tr></thead>
-                <tbody>
-                  {r.score.parts.map((p) => (
-                    <tr key={p.id} className="border-t border-white/10">
-                      <td className="py-2 pr-4 font-semibold">{p.name}</td>
-                      <td className="pr-4">{p.inputs}</td>
-                      <td className="pr-4 font-mono text-xs sm:text-sm">{p.formula}</td>
-                      <td className="pr-4">{p.value.toFixed(3)}</td>
-                      <td>{(p.points * p.value).toFixed(1)} / {p.points}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table>
+              <TableHeader><TableRow><TableHead>Part</TableHead><TableHead>Inputs</TableHead><TableHead>Formula</TableHead><TableHead>Value</TableHead><TableHead>Points</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {r.score.parts.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-semibold">{p.name}</TableCell>
+                    <TableCell>{p.inputs}</TableCell>
+                    <TableCell className="font-mono text-xs sm:text-sm">{p.formula}</TableCell>
+                    <TableCell className="tnum">{p.value.toFixed(3)}</TableCell>
+                    <TableCell className="tnum">{(p.points * p.value).toFixed(1)} / {p.points}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
             <p className="text-white/60 text-sm font-mono">
               s(x,k) = min(1, ln(1+x) / ln(1+k)). Score = sum of points ÷ {r.score.maxRaw} × 100
               {r.score.maxRaw < 100 ? ` (parts your sources can't measure are left out and the rest rescaled)` : ''}. Grades: 85+ S, 70+ A, 55+ B, 40+ C, else D.
@@ -130,7 +143,7 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <section aria-labelledby="twin" className="space-y-4">
-        <h2 id="twin" className="text-3xl sm:text-4xl font-black">Productivity twin</h2>
+        <h2 id="twin" className="font-display text-4xl sm:text-5xl font-semibold uppercase tracking-tight">Productivity twin</h2>
         {!view.claimed && <p className="text-white/70">Claim your Wrapped to join the opt-in twin pool.</p>}
         {twin?.status === 'match' && twin.twin && (
           <div className="space-y-2">
@@ -146,11 +159,11 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
 
       {view.owner && (
         <section aria-labelledby="share" className="space-y-4">
-          <h2 id="share" className="text-3xl sm:text-4xl font-black">Share</h2>
+          <h2 id="share" className="font-display text-4xl sm:text-5xl font-semibold uppercase tracking-tight">Share</h2>
           {!view.claimed && (
             <>
               <p className="text-white/70">This Wrapped is private to this browser and will be deleted after 24 hours. Claim it to keep it, publish it, and join the twin pool.</p>
-              <Link href={`/claim/${id}`} className="inline-block rounded-full bg-accent text-black font-bold px-6 py-3">Claim it</Link>
+              <Button className="rounded-full font-bold" nativeButton={false} render={<Link href={`/claim/${id}`} />}>Claim it</Button>
             </>
           )}
           {view.claimed && !view.public && (
@@ -160,18 +173,39 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
             <div className="space-y-4">
               <div className="flex flex-wrap gap-3">
                 <Copy text={shareUrl} label="Copy public link" />
-                <a className="rounded-full border border-white/25 px-4 py-2 text-sm" href={`/api/og/${id}?format=story`} target="_blank">Story card 1080×1920</a>
-                <a className="rounded-full border border-white/25 px-4 py-2 text-sm" href={`/api/og/${id}?format=wide`} target="_blank">Wide card 1200×630</a>
+                <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<a href={`/api/og/${id}?format=story`} target="_blank" />}>Story card 1080×1920</Button>
+                <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<a href={`/api/og/${id}?format=wide`} target="_blank" />}>Wide card 1200×630</Button>
                 <Copy text={`[![Public output 2026](${origin}/api/badge/${id})](${shareUrl})`} label="Copy README badge" />
+                <Copy text={`[![${r.name} Wrapped 2026](${origin}/api/badge/${id}/card)](${shareUrl})`} label="Copy stat card" />
               </div>
+              <FilmstripButton wrapId={id} count={r.slides.length} />
+              <Collapsible className="max-w-2xl">
+                <CollapsibleTrigger className="cursor-pointer font-mono text-sm text-muted-foreground">Per-slide cards ({r.slides.length})</CollapsibleTrigger>
+                <CollapsibleContent className="mt-2">
+                  <ul className="divide-y divide-white/10 border-y border-white/10">
+                    {r.slides.map((s, i) => (
+                      <li key={i} className="py-2 flex items-center justify-between gap-4">
+                        <span className="text-sm"><span className="tnum font-mono text-muted-foreground">{i + 1}.</span> {slideContent(s, r.name).title.toLowerCase()}</span>
+                        <span className="flex gap-3 text-sm">
+                          <a className="underline underline-offset-4" href={`/api/og/${id}?slide=${i}&format=wide`} target="_blank" rel="noopener">wide</a>
+                          <a className="underline underline-offset-4" href={`/api/og/${id}?slide=${i}&format=story`} target="_blank" rel="noopener">story</a>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const o = vsOther.trim().split('/').filter(Boolean).pop(); if (o) router.push(`/vs/${id}/${o}`); }}>
-                <input value={vsOther} onChange={(e) => setVsOther(e.target.value)} placeholder="Another public Wrapped link" className="flex-1 bg-white/5 border border-white/15 rounded-lg px-3 py-2" />
-                <button className="rounded-lg border border-white/20 px-3 py-2">Compare</button>
+                <Input value={vsOther} onChange={(e) => setVsOther(e.target.value)} placeholder="Another public Wrapped link" className="flex-1" />
+                <Button variant="outline">Compare</Button>
               </form>
             </div>
           )}
+          {(() => { const d = devMarkdown(r, origin, id); return <DevPublisher title={d.title} markdown={d.body} />; })()}
         </section>
       )}
     </main>
   );
 }
+
+

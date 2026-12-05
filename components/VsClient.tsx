@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { MONTHS } from '@/lib/metrics';
 import { api, fmt } from './api';
+import { Skeleton } from './ui/skeleton';
+import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import type { WrapView } from './useWrap';
 import { NotFound } from './WrapClient';
 
@@ -19,7 +21,7 @@ export function VsClient({ params }: { params: Promise<{ a: string; b: string }>
     });
   }, [a, b]);
   if (error) return <NotFound message={error} />;
-  if (!views) return <main className="flex-1 p-16 text-white/50">Loading…</main>;
+  if (!views) return <main className="flex-1 p-16"><Skeleton className="h-12 w-2/3" /><Skeleton className="mt-4 h-64 w-full" /></main>;
   const [x, y] = views.map((v) => v.result!);
   if (!x || !y) return <NotFound message="One of these Wrapped is still loading." />;
   const rows: [string, (r: typeof x) => string][] = [
@@ -33,22 +35,21 @@ export function VsClient({ params }: { params: Promise<{ a: string; b: string }>
   ];
   return (
     <main className="flex-1 px-6 sm:px-16 py-12 max-w-4xl w-full mx-auto">
-      <p className="text-accent tracking-[0.3em] text-sm font-semibold">HEAD TO HEAD</p>
-      <h1 className="text-4xl sm:text-6xl font-black mt-3 break-words">
-        <Link href={`/w/${a}/summary`}>{x.name}</Link> <span className="text-white/40">vs</span> <Link href={`/w/${b}/summary`}>{y.name}</Link>
+      <h1 className="font-display font-black uppercase tracking-tight leading-[0.95] text-4xl sm:text-6xl break-words">
+        <Link href={`/w/${a}/summary`} className="underline decoration-accent underline-offset-8">{x.name}</Link> <span className="text-muted-foreground">vs</span> <Link href={`/w/${b}/summary`} className="underline decoration-accent underline-offset-8">{y.name}</Link>
       </h1>
-      <table className="w-full mt-10 text-lg sm:text-2xl">
-        <tbody>
+      <Table className="mt-10 text-lg sm:text-2xl">
+        <TableBody>
           {rows.map(([label, f]) => (
-            <tr key={label} className="border-t border-white/10">
-              <td className="py-4 text-right font-bold w-1/3">{f(x)}</td>
-              <td className="py-4 text-center text-white/50 text-sm sm:text-base">{label}</td>
-              <td className="py-4 font-bold w-1/3">{f(y)}</td>
-            </tr>
+            <TableRow key={label}>
+              <TableCell className="py-4 text-right font-bold w-1/3 tnum">{f(x)}</TableCell>
+              <TableCell className="py-4 text-center text-muted-foreground text-sm sm:text-base">{label}</TableCell>
+              <TableCell className="py-4 font-bold w-1/3 tnum">{f(y)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-      <p className="text-white/50 mt-8">Public data only. Activity is not the same as value.</p>
+        </TableBody>
+      </Table>
+      <p className="text-muted-foreground mt-8">Public data only. Activity is not the same as value.</p>
     </main>
   );
 }

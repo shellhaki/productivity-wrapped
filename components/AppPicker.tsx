@@ -1,6 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 type App = { id: string; label: string; noun: string; enabled: boolean };
 
@@ -18,14 +20,14 @@ export function AppPicker({ apps }: { apps: App[] }) {
               if (h) router.push(`/apps/${a.id}/${encodeURIComponent(h)}`);
             }}
           >
-            <span className="text-2xl sm:text-3xl font-black w-56">{a.label}</span>
+            <span className="font-display font-black uppercase tracking-tight text-2xl sm:text-3xl w-56">{a.label}</span>
             {a.enabled ? (
               <>
-                <input name="h" required placeholder={`${a.noun} name`} aria-label={`${a.label} handle`} className="flex-1 bg-white/5 border border-white/15 rounded-lg px-3 py-3" autoCapitalize="none" spellCheck={false} />
-                <button className="rounded-full bg-accent text-black font-bold px-6 py-3">Wrap</button>
+                <Input name="h" required placeholder={`${a.noun} name`} aria-label={`${a.label} handle`} className="flex-1" autoCapitalize="none" spellCheck={false} />
+                <Button className="rounded-full font-bold">Wrap</Button>
               </>
             ) : (
-              <span className="text-white/50">Switched off on this server (unofficial API).</span>
+              <span className="text-muted-foreground">Switched off on this server (unofficial API).</span>
             )}
           </form>
         </li>

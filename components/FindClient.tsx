@@ -5,6 +5,12 @@ import { use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { SOURCE_LABELS } from '@/lib/story';
 import type { Profile, SourceId } from '@/lib/types';
 import { api } from './api';
+import { Button } from './ui/button';
+import { Checkbox } from './ui/checkbox';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Skeleton } from './ui/skeleton';
 
 type Row = { handle: string; status: 'loading' | 'found' | 'not_found' | 'error' | 'invalid' | 'blocked' | 'disabled'; profile?: Profile; message?: string; ticked: boolean };
 type Lookup = { status: string; profile?: Profile; message?: string };
@@ -61,9 +67,8 @@ export function FindClient({ params, sources }: { params: Promise<{ alias: strin
 
   return (
     <main className="flex-1 px-6 sm:px-16 py-12 max-w-4xl w-full mx-auto">
-      <p className="text-accent tracking-[0.3em] text-sm font-semibold">STEP 1 OF 2</p>
-      <h1 className="text-4xl sm:text-6xl font-black mt-3">Which of these are you?</h1>
-      <p className="text-white/60 mt-3 max-w-2xl">The same name on two sites can be two different people. Tick only the profiles that are yours. Nothing is combined until you do.</p>
+      <h1 className="font-display font-black uppercase tracking-tight leading-[0.95] text-5xl sm:text-7xl">Which of these are you?</h1>
+      <p className="text-muted-foreground mt-4 max-w-2xl">Step 1 of 2. The same name on two sites can be two different people. Tick only the profiles that are yours. Nothing is combined until you do.</p>
       <ul className="mt-10 divide-y divide-white/10">
         {sources.map((s) => {
           const r = rows[s]!;
@@ -71,21 +76,21 @@ export function FindClient({ params, sources }: { params: Promise<{ alias: strin
             <li key={s} className="py-5 flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="w-36 shrink-0 text-xl font-bold">{SOURCE_LABELS[s]}</div>
               <div className="flex-1 min-w-0">
-                {r.status === 'loading' && <p className="text-white/50">Looking…</p>}
+                {r.status === 'loading' && <Skeleton className="h-10 w-64" />}
                 {r.status === 'found' && r.profile && (
-                  <label className="flex items-center gap-4 cursor-pointer">
-                    <input type="checkbox" className="size-6 accent-[#7CFFB2]" checked={r.ticked} onChange={(e) => setRows((x) => ({ ...x, [s]: { ...r, ticked: e.target.checked } }))} />
+                  <Label className="flex items-center gap-4 cursor-pointer text-base">
+                    <Checkbox checked={r.ticked} onCheckedChange={(v) => setRows((x) => ({ ...x, [s]: { ...r, ticked: v === true } }))} className="size-6" />
                     {r.profile.avatarUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={r.profile.avatarUrl} alt="" width={40} height={40} className="rounded-full" loading="lazy" />
                     )}
                     <span className="min-w-0">
-                      <span className="block font-semibold truncate">{r.profile.displayName ?? r.profile.handle} <span className="text-white/50">@{r.profile.handle}</span></span>
-                      <span className="block text-white/50 text-sm">{r.profile.summary} · <a href={r.profile.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">view</a> · this is me</span>
+                      <span className="block font-semibold truncate">{r.profile.displayName ?? r.profile.handle} <span className="text-muted-foreground font-mono">@{r.profile.handle}</span></span>
+                      <span className="block text-muted-foreground text-sm">{r.profile.summary} · <a href={r.profile.url} target="_blank" rel="noopener noreferrer nofollow" className="underline">view</a> · this is me</span>
                     </span>
-                  </label>
+                  </Label>
                 )}
-                {r.status !== 'loading' && r.status !== 'found' && <p className={r.status === 'error' ? 'text-[#FF6B9A]' : 'text-white/50'}>{r.message ?? 'Not found.'}</p>}
+                {r.status !== 'loading' && r.status !== 'found' && <p className={r.status === 'error' ? 'text-destructive' : 'text-muted-foreground'}>{r.message ?? 'Not found.'}</p>}
               </div>
               <form
                 className="flex gap-2"
@@ -95,23 +100,24 @@ export function FindClient({ params, sources }: { params: Promise<{ alias: strin
                   if (typeof v === 'string' && v.trim()) look(s, v.trim());
                 }}
               >
-                <input name="h" defaultValue={r.handle} aria-label={`${SOURCE_LABELS[s]} handle`} className="w-40 bg-white/5 border border-white/15 rounded-lg px-3 py-2" autoCapitalize="none" spellCheck={false} />
-                <button className="rounded-lg border border-white/20 px-3 py-2 text-sm">Change</button>
+                <Input name="h" defaultValue={r.handle} aria-label={`${SOURCE_LABELS[s]} handle`} className="w-40" autoCapitalize="none" spellCheck={false} />
+                <Button variant="outline" size="sm">Change</Button>
               </form>
             </li>
           );
         })}
       </ul>
       <div className="mt-10 flex flex-col gap-3 max-w-md">
-        <label htmlFor="tz" className="text-white/70">Your time zone (used for days, weekdays and late nights)</label>
-        <select id="tz" value={tz} onChange={(e) => setTz(e.target.value)} className="bg-deep border border-white/15 rounded-lg px-3 py-3">
-          {zones.map((z) => <option key={z} value={z}>{z}</option>)}
-        </select>
+        <Label htmlFor="tz">Your time zone (used for days, weekdays and late nights)</Label>
+        <Select value={tz} onValueChange={(v) => setTz(v)}>
+          <SelectTrigger id="tz"><SelectValue /></SelectTrigger>
+          <SelectContent>{zones.map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent>
+        </Select>
       </div>
-      <button disabled={!ticked.length || busy} onClick={create} className="mt-10 rounded-full bg-accent text-black text-xl font-bold px-8 py-4 disabled:opacity-30">
+      <Button disabled={!ticked.length || busy} onClick={create} size="lg" className="mt-10 rounded-full text-lg font-bold px-8">
         {busy ? 'Starting…' : ticked.length ? `Wrap ${ticked.length} profile${ticked.length > 1 ? 's' : ''}` : 'Tick at least one profile'}
-      </button>
-      {error && <p className="mt-4 text-[#FF6B9A]" role="alert">{error}</p>}
+      </Button>
+      {error && <p className="mt-4 text-destructive" role="alert">{error}</p>}
     </main>
   );
 }

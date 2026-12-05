@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { api } from './api';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 export function RemoveClient() {
   const [source, setSource] = useState<'github' | 'dev'>('github');
@@ -27,25 +30,28 @@ export function RemoveClient() {
       <div className="space-y-3">
         <p className="text-2xl font-bold">Deleted and blocked.</p>
         <ul className="list-disc pl-6">{done.map((d) => <li key={d}>{d}</li>)}</ul>
-        <p className="text-white/60">You can remove the code from your bio now.</p>
+        <p className="text-muted-foreground">You can remove the code from your bio now.</p>
       </div>
     );
   }
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row gap-3">
-        <select value={source} onChange={(e) => { setSource(e.target.value as 'github' | 'dev'); setCode(''); }} className="bg-deep border border-white/15 rounded-lg px-3 py-3" aria-label="Profile type">
-          <option value="github">GitHub</option>
-          <option value="dev">DEV</option>
-        </select>
-        <input value={handle} onChange={(e) => { setHandle(e.target.value); setCode(''); }} placeholder="your handle" aria-label="Your handle" className="flex-1 bg-white/5 border border-white/15 rounded-lg px-3 py-3" autoCapitalize="none" spellCheck={false} />
-        <button disabled={busy || !handle.trim()} onClick={() => call('start')} className="rounded-full bg-accent text-black font-bold px-6 py-3 disabled:opacity-40">Get a code</button>
+        <Select value={source} onValueChange={(v) => { setSource(v as 'github' | 'dev'); setCode(''); }}>
+          <SelectTrigger aria-label="Profile type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="github">GitHub</SelectItem>
+            <SelectItem value="dev">DEV</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input value={handle} onChange={(e) => { setHandle(e.target.value); setCode(''); }} placeholder="your handle" aria-label="Your handle" className="flex-1" autoCapitalize="none" spellCheck={false} />
+        <Button disabled={busy || !handle.trim()} onClick={() => call('start')} className="rounded-full font-bold">Get a code</Button>
       </div>
       {code && (
         <div className="space-y-3">
           <p>Put this code in your {source === 'github' ? 'GitHub' : 'DEV'} bio, then confirm. It works for one hour.</p>
-          <p className="font-mono text-3xl font-bold text-accent select-all">{code}</p>
-          <button disabled={busy} onClick={() => call('verify')} className="rounded-full bg-[#FF6B9A] text-black font-bold px-6 py-3 disabled:opacity-40">Delete my data and block my handle</button>
+          <p className="font-mono text-3xl font-medium text-primary select-all">{code}</p>
+          <Button variant="destructive" disabled={busy} onClick={() => call('verify')} className="rounded-full font-bold">Delete my data and block my handle</Button>
         </div>
       )}
       {msg && <p role="status">{msg}</p>}

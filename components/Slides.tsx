@@ -7,34 +7,49 @@ import type { Slide } from '@/lib/story';
 import { api, fmt } from './api';
 import { Num } from './Evidence';
 import { Heatmap } from './Heatmap';
+import { Button } from './ui/button';
+import { Checkbox } from './ui/checkbox';
+import { Label } from './ui/label';
 
-type Ctx = { wrapId?: string; owner?: boolean; claimed?: boolean; isPublic?: boolean };
+type Ctx = { wrapId?: string; owner?: boolean; claimed?: boolean; isPublic?: boolean; field: string };
 
-function Frame({ accent, kicker, children }: { accent: string; kicker: string; children: ReactNode }) {
+function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="h-full w-full flex flex-col justify-center px-7 sm:px-16 py-20 gap-6" style={{ ['--a' as string]: accent }}>
-      <p className="tracking-[0.3em] text-sm font-semibold" style={{ color: accent }}>{kicker}</p>
+    <div className="h-full w-full flex flex-col justify-center px-7 sm:px-16 py-24 gap-6 text-candy-ink">
+      <h2 className="s-anim font-display font-black uppercase tracking-tight leading-[0.95] text-4xl sm:text-6xl max-w-4xl">
+        {title}
+      </h2>
       {children}
     </div>
   );
 }
-const Big = ({ children }: { children: ReactNode }) => <div className="text-[18vw] sm:text-[9rem] leading-[0.9] font-black tracking-tight">{children}</div>;
-const Line = ({ children }: { children: ReactNode }) => <p className="text-2xl sm:text-4xl font-semibold leading-tight max-w-3xl">{children}</p>;
-const Small = ({ children }: { children: ReactNode }) => <p className="text-white/60 text-base sm:text-lg max-w-2xl">{children}</p>;
+const Big = ({ children }: { children: ReactNode }) => (
+  <div className="s-anim font-display font-black uppercase leading-[0.88] tracking-tight text-[22vw] sm:text-[9rem]">{children}</div>
+);
+const Line = ({ children }: { children: ReactNode }) => <p className="s-anim text-2xl sm:text-4xl font-semibold leading-tight max-w-3xl">{children}</p>;
+const Small = ({ children }: { children: ReactNode }) => <p className="s-anim text-candy-ink/60 text-base sm:text-lg max-w-2xl">{children}</p>;
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
 function Guess({ s }: { s: Extract<Slide, { kind: 'guess' }> }) {
   const [pick, setPick] = useState<number | null>(null);
   return (
-    <Frame accent={s.accent} kicker="QUICK GUESS">
-      <Line>Which month was your busiest?</Line>
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-w-2xl" onClick={stop} onPointerDown={stop} onPointerUp={stop}>
+    <Frame title="Which month was your busiest?">
+      <div className="s-anim grid grid-cols-3 sm:grid-cols-4 gap-2 max-w-2xl" data-noswipe>
         {MONTHS.map((m, i) => {
-          const state = pick === null ? '' : i === s.answer ? 'bg-[var(--a)] text-black' : i === pick ? 'bg-white/20 line-through' : 'opacity-40';
+          const done = pick !== null;
+          const right = done && i === s.answer;
+          const wrong = done && i === pick && pick !== s.answer;
           return (
-            <button key={m} disabled={pick !== null} onClick={() => setPick(i)} className={`rounded-2xl border border-white/20 py-3 text-lg font-semibold ${state}`}>
+            <Button
+              key={m}
+              variant="outline"
+              disabled={done}
+              aria-pressed={pick === i}
+              onClick={(e) => { e.stopPropagation(); setPick(i); }}
+              className={`rounded-xl py-6 text-lg font-bold border-black/25 bg-transparent text-candy-ink hover:bg-black/5 hover:text-candy-ink ${right ? 'bg-candy-ink text-white hover:bg-candy-ink hover:text-white border-transparent' : ''} ${wrong ? 'line-through opacity-60' : ''} ${done && !right && !wrong ? 'opacity-40' : ''}`}
+            >
               {m.slice(0, 3)}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -47,39 +62,41 @@ function Sentence({ s }: { s: Extract<Slide, { kind: 'sentence' }> }) {
   const [roast, setRoast] = useState(false);
   const n = roast ? s.roast : s.kind_;
   return (
-    <Frame accent={s.accent} kicker="YOUR YEAR IN ONE SENTENCE">
-      <p className="text-3xl sm:text-6xl font-bold leading-tight max-w-4xl">{n.text}</p>
-      <label className="flex items-center gap-3 text-lg w-fit" onClick={stop} onPointerDown={stop} onPointerUp={stop}>
-        <input type="checkbox" checked={roast} onChange={(e) => setRoast(e.target.checked)} className="size-6 accent-[var(--a)]" />
-        Roast me (habits only)
-      </label>
+    <Frame title="Your year in one sentence">
+      <p className="s-anim font-display font-black uppercase leading-[0.95] tracking-tight text-4xl sm:text-7xl max-w-5xl">{n.text}</p>
+      <div className="s-anim flex items-center gap-3 w-fit" data-noswipe>
+        <Checkbox id="roast" checked={roast} onCheckedChange={(v) => setRoast(v === true)} className="size-6 border-black/40 data-[state=checked]:bg-candy-ink data-[state=checked]:text-white" />
+        <Label htmlFor="roast" className="text-lg text-candy-ink">Roast me (habits only)</Label>
+      </div>
     </Frame>
   );
 }
 
 type TwinState = { status: string; message?: string; twin?: { handle: string; source: string | null; tier: string; reasons: string[]; wrapId: string | null } };
 
-function Twin({ s, ctx }: { s: Extract<Slide, { kind: 'twin' }>; ctx: Ctx }) {
+function Twin({ ctx }: { s: Extract<Slide, { kind: 'twin' }>; ctx: Ctx }) {
   const [t, setT] = useState<TwinState | null>(null);
   useEffect(() => {
     if (!ctx.wrapId) return;
     api<TwinState>(`/api/twin/${ctx.wrapId}`).then((r) => setT(r.ok ? r.data : { status: 'error', message: r.error.message }));
   }, [ctx.wrapId]);
   return (
-    <Frame accent={s.accent} kicker="PRODUCTIVITY TWIN">
+    <Frame title="Productivity twin">
       {!t && <Line>Looking for your twin…</Line>}
       {t?.status === 'match' && t.twin && (
         <>
           <Big>{t.twin.handle}</Big>
           <Line>{t.twin.tier === 'strong' ? 'Strong match.' : 'Good match.'}</Line>
-          <ul className="text-xl sm:text-2xl space-y-1">{t.twin.reasons.map((r) => <li key={r}>• {r}</li>)}</ul>
+          <ul className="s-anim divide-y divide-black/10 border-y border-black/10 max-w-2xl text-xl sm:text-2xl">
+            {t.twin.reasons.map((r) => <li key={r} className="py-2">{r}</li>)}
+          </ul>
         </>
       )}
       {t?.status === 'none' && <Line>{t.message}</Line>}
       {t?.status === 'not_joined' && (
         <>
           <Line>Find someone who works like you. The pool is opt-in and only matches people who joined.</Line>
-          {ctx.owner && <Link href={`/claim/${ctx.wrapId}`} onClick={stop} className="w-fit rounded-full px-6 py-3 font-bold text-black" style={{ background: s.accent }}>Join the twin pool</Link>}
+          {ctx.owner && <Button onClick={stop} className="s-anim w-fit rounded-full px-6 py-3 font-bold" nativeButton={false} render={<Link href={`/claim/${ctx.wrapId}`} />}>Join the twin pool</Button>}
         </>
       )}
       {t?.status === 'not_eligible' && <Line>The twin pool needs at least 20 active days.</Line>}
@@ -92,8 +109,7 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
   switch (s.kind) {
     case 'intro':
       return (
-        <Frame accent={s.accent} kicker="PRODUCTIVITY WRAPPED 2026">
-          <Big>{s.name}</Big>
+        <Frame title={s.name}>
           <Line>Your year in public, from {s.sources.join(', ')}.</Line>
           <Small>Tap the right side to go on, the left to go back. Tap any underlined number to see where it comes from.</Small>
         </Frame>
@@ -102,22 +118,22 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
       return <Guess s={s} />;
     case 'total':
       return (
-        <Frame accent={s.accent} kicker="TOTAL PUBLIC ACTIVITY">
+        <Frame title="Total public activity">
           <Big><Num title="Total public activity" items={s.bySource.map((b) => ({ text: `${b.label}: ${fmt(b.count)}` }))}>{fmt(s.total)}</Num></Big>
           <Line>{s.partial ? 'At least that many ' : ''}public moves over <Num title="Active days" items={[{ text: `${s.activeDays} days with at least one public action` }]}>{fmt(s.activeDays)}</Num> active days.</Line>
-          <Small>{s.bySource.map((b) => `${b.label} ${fmt(b.count)}`).join(' · ')}</Small>
+          <p className="s-anim font-mono text-sm text-candy-ink/60">{s.bySource.map((b) => `${b.label} ${fmt(b.count)}`).join(' · ')}</p>
         </Frame>
       );
     case 'heatmap':
       return (
-        <Frame accent={s.accent} kicker="EVERY DAY OF YOUR YEAR">
-          <Heatmap daily={s.daily} from={s.from} to={s.to} accent={s.accent} />
-          <Small>Each square is a day, darkest when quiet.</Small>
+        <Frame title="Every day of your year">
+          <div className="s-anim"><Heatmap daily={s.daily} from={s.from} to={s.to} accent="#0a0a0a" paper="#0a0a0a" emptyOpacity={0.12} /></div>
+          <Small>Each block is a day. Solid means loud.</Small>
         </Frame>
       );
     case 'bestMonth':
       return (
-        <Frame accent={s.accent} kicker="YOUR BEST MONTH">
+        <Frame title="Your best month">
           <Big>{MONTHS[s.month]}</Big>
           <Line><Num title={`${MONTHS[s.month]} total`} items={[{ text: `${fmt(s.count)} of your year's activity, ${Math.round(s.share * 100)}%` }]}>{fmt(s.count)}</Num> moves, {Math.round(s.share * 100)}% of your year.</Line>
         </Frame>
@@ -126,13 +142,12 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
       const max = Math.max(...s.weekday, 1);
       const top = s.weekday.indexOf(max);
       return (
-        <Frame accent={s.accent} kicker="WEEKLY RHYTHM">
-          <Line>{WEEKDAYS[top]} is your day.</Line>
-          <div className="flex items-end gap-2 h-56 max-w-xl" aria-label="Activity by weekday">
+        <Frame title={`${WEEKDAYS[top]} is your day`}>
+          <div className="s-anim flex items-end gap-2 h-56 max-w-xl" aria-label="Activity by weekday">
             {s.weekday.map((v, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-2">
-                <div className="w-full rounded-t-lg" style={{ height: `${Math.max(4, (v / max) * 200)}px`, background: i === top ? s.accent : 'rgba(255,255,255,0.2)' }} title={`${WEEKDAYS[i]}: ${v}`} />
-                <span className="text-sm text-white/60">{WEEKDAYS[i].slice(0, 1)}</span>
+                <div className="w-full rounded-t-md bg-candy-ink" style={{ height: `${Math.max(4, (v / max) * 200)}px`, opacity: i === top ? 1 : 0.25 }} title={`${WEEKDAYS[i]}: ${v}`} />
+                <span className="font-mono text-sm text-candy-ink/60">{WEEKDAYS[i].slice(0, 1)}</span>
               </div>
             ))}
           </div>
@@ -141,26 +156,26 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
     }
     case 'lateNight':
       return (
-        <Frame accent={s.accent} kicker="LATE-NIGHT MOMENT">
+        <Frame title="Late-night moment">
           <Big><Num title="Latest after-midnight moment" items={[{ text: `${s.date} at ${s.time}`, url: s.url }]}>{s.time}</Num></Big>
           <Line>On {new Date(`${s.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}, you were still at it. {s.count > 1 ? `${fmt(s.count)} things happened between midnight and 5am.` : ''}</Line>
         </Frame>
       );
     case 'topProject':
       return (
-        <Frame accent={s.accent} kicker="TOP PROJECT">
-          <p className="text-5xl sm:text-8xl font-black break-all leading-none">{s.repo.name}</p>
+        <Frame title="Top project">
+          <p className="s-anim font-display font-black uppercase leading-[0.9] tracking-tight text-6xl sm:text-8xl break-all">{s.repo.name}</p>
           <Line><Num title={s.repo.name} items={[{ text: s.repo.name, url: s.repo.url }]}>{fmt(s.repo.value)}</Num> commits this year.</Line>
         </Frame>
       );
     case 'languages':
       return (
-        <Frame accent={s.accent} kicker="LANGUAGES">
-          <ul className="space-y-3 max-w-2xl">
+        <Frame title="Languages">
+          <ul className="s-anim divide-y divide-black/10 border-y border-black/10 max-w-2xl">
             {s.languages.map((l) => (
-              <li key={l.name}>
-                <div className="flex justify-between text-2xl sm:text-3xl font-bold"><span>{l.name}{s.proven && l.isNew ? <span className="ml-3 text-base align-middle rounded-full px-2 py-0.5 text-black" style={{ background: s.accent }}>new since 2025</span> : null}</span><span>{Math.round(l.share * 100)}%</span></div>
-                <div className="h-2 rounded-full bg-white/10"><div className="h-2 rounded-full" style={{ width: `${Math.max(2, l.share * 100)}%`, background: s.accent }} /></div>
+              <li key={l.name} className="py-3">
+                <div className="flex justify-between text-2xl sm:text-3xl font-bold"><span>{l.name}{s.proven && l.isNew ? <span className="ml-3 text-sm align-middle rounded-full px-2 py-0.5 bg-candy-ink text-white font-mono">new since 2025</span> : null}</span><span className="tnum">{Math.round(l.share * 100)}%</span></div>
+                <div className="mt-2 h-2 rounded-full bg-black/10"><div className="h-2 rounded-full bg-candy-ink" style={{ width: `${Math.max(2, l.share * 100)}%` }} /></div>
               </li>
             ))}
           </ul>
@@ -168,16 +183,16 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
       );
     case 'graveyard':
       return (
-        <Frame accent={s.accent} kicker="QUIET REPO GRAVEYARD">
+        <Frame title="Quiet repo graveyard">
           <Line>Started this year, no push in 90+ days. Rest easy.</Line>
-          <ul className="text-xl sm:text-2xl space-y-2">
-            {s.repos.map((r) => <li key={r.name}>🪦 <a href={r.url} onClick={stop} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{r.name}</a> <span className="text-white/50">quiet {r.value} days</span></li>)}
+          <ul className="s-anim divide-y divide-black/10 border-y border-black/10 max-w-2xl text-xl sm:text-2xl">
+            {s.repos.map((r) => <li key={r.name} className="py-2"><a href={r.url} onClick={stop} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{r.name}</a> <span className="font-mono text-base text-candy-ink/50">quiet {r.value}d</span></li>)}
           </ul>
         </Frame>
       );
     case 'writing':
       return (
-        <Frame accent={s.accent} kicker="WRITING AND SOLVING">
+        <Frame title="Writing and solving">
           {s.posts > 0 && <Line><Num title="Posts" items={s.topPost ? [{ text: `Top: ${s.topPost.title}`, url: s.topPost.url }] : []}>{fmt(s.posts)}</Num> posts published.</Line>}
           {s.topPost && <Small>Top post: “{s.topPost.title}”</Small>}
           {s.solves > 0 && <Line>{fmt(s.solves)} problems solved.</Line>}
@@ -186,12 +201,12 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
       );
     case 'achievements':
       return (
-        <Frame accent={s.accent} kicker="WHAT YOU ACHIEVED">
-          <ul className="space-y-3 max-w-3xl overflow-auto max-h-[60vh]">
+        <Frame title="What you achieved">
+          <ul className="s-anim divide-y divide-black/10 border-y border-black/10 max-w-3xl overflow-auto max-h-[58vh] text-xl sm:text-2xl">
             {s.items.map((a) => (
-              <li key={a.id} className="text-xl sm:text-2xl">
+              <li key={a.id} className="py-2">
                 <Num title={a.title} items={a.evidence} className="font-bold no-underline text-left">{a.title}</Num>
-                <span className="text-white/70"> {a.detail}</span>
+                <span className="text-candy-ink/70"> {a.detail}</span>
               </li>
             ))}
           </ul>
@@ -199,17 +214,17 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
       );
     case 'archetype':
       return (
-        <Frame accent={s.accent} kicker="YOUR ARCHETYPE">
+        <Frame title="Your archetype">
           <Big>{s.archetype.name}</Big>
           <Line>Because {s.archetype.why}.</Line>
         </Frame>
       );
     case 'score':
       return (
-        <Frame accent={s.accent} kicker="PUBLIC OUTPUT SCORE">
+        <Frame title="Public output score">
           {s.score.kind === 'score' ? (
             <>
-              <Big><Num title="Public output score" items={s.score.parts.map((p) => ({ text: `${p.name}: ${p.points} × ${p.formula} = ${(p.points * p.value).toFixed(1)} (${p.inputs})` }))}>{s.score.score}</Num> <span style={{ color: s.accent }}>{s.score.grade}</span></Big>
+              <Big><Num title="Public output score" items={s.score.parts.map((p) => ({ text: `${p.name}: ${p.points} × ${p.formula} = ${(p.points * p.value).toFixed(1)} (${p.inputs})` }))}>{s.score.score}</Num> {s.score.grade}</Big>
               <Line>{s.score.gradeText}</Line>
             </>
           ) : (
@@ -225,27 +240,29 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
     case 'appCard': {
       const src = `/api/og/app/${s.source}/${encodeURIComponent(s.handle)}`;
       return (
-        <Frame accent={s.accent} kicker="YOUR CARD">
+        <Frame title="Your card">
           {s.empty && <Line>No public activity here in 2026 yet. A quiet year in public is still a year.</Line>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={`Share card for ${s.handle}`} width={1200} height={630} className="w-full max-w-2xl rounded-2xl border border-white/10" />
-          <div className="flex gap-3 flex-wrap" onClick={stop} onPointerDown={stop} onPointerUp={stop}>
-            <a href={src} download className="rounded-full px-6 py-3 font-bold text-black" style={{ background: s.accent }}>Download card</a>
-            <Link href="/" className="rounded-full px-6 py-3 font-bold border border-white/30">Make a full Wrapped</Link>
+          <img src={src} alt={`Share card for ${s.handle}`} width={1200} height={630} className="s-anim w-full max-w-2xl rounded-2xl border border-black/10" />
+          <div className="s-anim flex gap-3 flex-wrap" data-noswipe>
+            <Button className="rounded-full px-6 py-3 font-bold" nativeButton={false} render={<a href={src} download />}>Download card</Button>
+            <Button variant="outline" className="rounded-full px-6 py-3 font-bold border-black/25 bg-transparent text-candy-ink hover:bg-black/5 hover:text-candy-ink" nativeButton={false} render={<Link href="/" />}>Make a full Wrapped</Button>
           </div>
         </Frame>
       );
     }
     case 'share':
       return (
-        <Frame accent={s.accent} kicker="THAT'S A WRAP">
+        <Frame title="That's a wrap">
           <Line>See the maths, your achievements and sharing options.</Line>
-          <div className="flex flex-wrap gap-3" onClick={stop} onPointerDown={stop} onPointerUp={stop}>
-            {ctx.wrapId && <Link href={`/w/${ctx.wrapId}/summary`} className="rounded-full px-6 py-3 font-bold text-black" style={{ background: s.accent }}>Open summary</Link>}
-            {ctx.owner && !ctx.claimed && ctx.wrapId && <Link href={`/claim/${ctx.wrapId}`} className="rounded-full px-6 py-3 font-bold border border-white/30">Claim to share</Link>}
+          <div className="s-anim flex flex-wrap gap-3" data-noswipe>
+            {ctx.wrapId && <Button className="rounded-full px-6 py-3 font-bold" nativeButton={false} render={<Link href={`/w/${ctx.wrapId}/summary`} />}>Open summary</Button>}
+            {ctx.owner && !ctx.claimed && ctx.wrapId && <Button variant="outline" className="rounded-full px-6 py-3 font-bold border-black/25 bg-transparent text-candy-ink hover:bg-black/5 hover:text-candy-ink" nativeButton={false} render={<Link href={`/claim/${ctx.wrapId}`} />}>Claim to share</Button>}
           </div>
           {ctx.owner && !ctx.claimed && <Small>Unclaimed Wrapped are private to this browser and deleted after 24 hours.</Small>}
         </Frame>
       );
   }
 }
+
+

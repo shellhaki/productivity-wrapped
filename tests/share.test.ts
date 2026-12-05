@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { slideContent } from '@/lib/slideContent';
+import { devMarkdown } from '@/lib/devMarkdown';
+import type { Slide } from '@/lib/story';
+
+const acc = { accent: '#39d353' };
+
+describe('slideContent', () => {
+  it('maps total with sources', () => {
+    const c = slideContent({ ...acc, kind: 'total', total: 1482, activeDays: 128, bySource: [{ label: 'GitHub', count: 1400 }], partial: false });
+    expect(c.title).toBe('TOTAL PUBLIC ACTIVITY');
+    expect(c.big).toBe('1,482');
+    expect(c.lines[0]).toBe('128 active days');
+  });
+  it('maps best month share', () => {
+    const c = slideContent({ ...acc, kind: 'bestMonth', month: 2, count: 214, share: 0.31 });
+    expect(c.big).toBe('March');
+    expect(c.lines).toContain('31% of the year');
+  });
+  it('maps score and grade', () => {
+    const s = { ...acc, kind: 'score', score: { kind: 'score', score: 82, grade: 'S', gradeText: 'Elite output.', parts: [], maxRaw: 100 } } as unknown as Slide;
+    expect(slideContent(s).big).toBe('82 S');
+  });
+  it('maps not-enough score', () => {
+    const s = { ...acc, kind: 'score', score: { kind: 'not_enough', activeDays: 4 } } as unknown as Slide;
+    const c = slideContent(s);
+    expect(c.big).toBe('—');
+    expect(c.lines[1]).toContain('4 of 10');
+  });
+  it('truncates long repo names', () => {
+    const c = slideContent({ ...acc, kind: 'topProject', repo: { name: 'a-very-long-repository-name-here', value: 300 } });
+    expect(c.big.length).toBeLessThanOrEqual(20);
+    expect(c.big.endsWith('…')).toBe(true);
+  });
+  it('picks top weekday', () => {
+    const c = slideContent({ ...acc, kind: 'weekday', weekday: [1, 5, 9, 3, 2, 0, 0] });
+    expect(c.big).toBe('Wednesday');
+  });
+  it('counts heatmap active days', () => {
+    const c = slideContent({ ...acc, kind: 'heatmap', daily: { '2026-01-01': 2, '2026-01-02': 0 }, from: '2026-01-01', to: '2026-12-03' });
+    expect(c.big).toBe('1 days');
+  });
+  it('maps sentence from narrative text', () => {
+    const n = { text: 'Built in public all year.', by: 'template' as const };
+    const c = slideContent({ ...acc, kind: 'sentence', kind_: n, roast: n });
+    expect(c.big).toContain('Built in public');
+  });
+  it('maps guess answer month', () => {
+    expect(slideContent({ ...acc, kind: 'guess', answer: 0 }).big).toBe('January');
+  });
+  it('maps twin statically', () => {
+    const c = slideContent({ ...acc, kind: 'twin' });
+    expect(c.lines).toContain('Opt-in pool only');
+  });
+  it('maps share with name', () => {
+    expect(slideContent({ ...acc, kind: 'share' }, 'matrix').big).toBe('matrix');
+  });
+  it('maps empty app card', () => {
+    const c = slideContent({ ...acc, kind: 'appCard', source: 'npm', handle: 'left-pad', empty: true });
+    expect(c.lines[0]).toContain('No public activity');
+  });
+});
+
+describe('devMarkdown', () => {
+  const r = {
+    name: 'matrix',
+    stats: { total: 1482, activeDays: 128, bestMonth: { month: 2, count: 214, share: 0.3 }, github: { languages: [{ name: 'TypeScript', share: 0.6, isNew: false }] } },
+    achievements: [{ id: 'a', title: 'Did a thing', detail: 'nicely', evidence: [{ text: 'proof', url: 'https://x.example' }] }],
+    score: { kind: 'score', score: 82, grade: 'S', gradeText: 'Elite.', parts: [{ name: 'Shipping', inputs: 'x', formula: 's', value: 0.9, points: 35 }], maxRaw: 100 },
+    narrative: { kind: { text: 'Built in public.', by: 'template' }, roast: { text: 'Roasted.', by: 'template' } },
+  } as unknown as Parameters<typeof devMarkdown>[0];
+  it('builds a titled draft with proof links', () => {
+    const d = devMarkdown(r, 'http://localhost:3000', 'abc');
+    expect(d.title).toContain('1,482');
+    expect(d.body).toContain('Built in public.');
+    expect(d.body).toContain('[proof](https://x.example)');
+    expect(d.body).toContain('http://localhost:3000/api/badge/abc/card');
+  });
+});
