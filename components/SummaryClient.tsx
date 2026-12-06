@@ -198,7 +198,7 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
                 </CollapsibleContent>
               </Collapsible>
               <Separator className="max-w-2xl" />
-              <ShareCardPicker wrapId={id} />
+              <ShareCardPicker wrapId={id} result={r} />
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const o = vsOther.trim().split('/').filter(Boolean).pop(); if (o) router.push(`/vs/${id}/${o}`); }}>
                 <Input value={vsOther} onChange={(e) => setVsOther(e.target.value)} placeholder="Another public Wrapped link" className="flex-1" />
                 <Button variant="outline">Compare</Button>

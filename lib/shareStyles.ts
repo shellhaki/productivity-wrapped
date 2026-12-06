@@ -30,3 +30,8 @@ export function shareStyle(id: string | null): (typeof SHARE_STYLES)[number] {
 export function sharePalette(id: string | null): SharePalette {
   return SHARE_PALETTES.find((p) => p.id === id) ?? SHARE_PALETTES[0];
 }
+
+/** OG image URL for a share card. `format` is wide (1200×630 preview/save) or story (1080×1920). */
+export function shareCardSrc(wrapId: string, styleId: ShareStyleId, paletteId: SharePaletteId, format: 'wide' | 'story' = 'wide'): string {
+  return `/api/og/${encodeURIComponent(wrapId)}?style=${styleId}&palette=${paletteId}&format=${format}`;
+}

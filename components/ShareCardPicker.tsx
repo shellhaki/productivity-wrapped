@@ -2,39 +2,35 @@
 
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { SHARE_PALETTES, SHARE_STYLES, type SharePaletteId } from '@/lib/shareStyles';
+import type { WrapResult } from '@/lib/build';
+import { SHARE_PALETTES, SHARE_STYLES, shareCardSrc, sharePalette, type SharePaletteId } from '@/lib/shareStyles';
+import { ShareCardArt } from './ShareCardArt';
 import { Button } from './ui/button';
-import { Skeleton } from './ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
 
-/** Swipeable share-card studio: 6 styles × 6 palettes, rendered server-side. */
-export function ShareCardPicker({ wrapId }: { wrapId: string }) {
+/**
+ * Swipeable share-card studio. The preview renders instantly from the loaded
+ * wrap result (no network); `/api/og` is only fetched when warming the cache
+ * or downloading the PNG for Share / Save.
+ */
+export function ShareCardPicker({ wrapId, result }: { wrapId: string; result: WrapResult }) {
   const [styleIdx, setStyleIdx] = useState(0);
   const [paletteId, setPaletteId] = useState<SharePaletteId>('bubblegum');
   const [busy, setBusy] = useState(false);
   const [shared, setShared] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [dead, setDead] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [err, setErr] = useState('');
   const swipe = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0);
 
   const style = SHARE_STYLES[styleIdx];
-  const src = `/api/og/${wrapId}?style=${style.id}&palette=${paletteId}&format=wide`;
+  const palette = sharePalette(paletteId);
+  const src = shareCardSrc(wrapId, style.id, paletteId);
 
   const reselect = (next: Partial<{ style: number; palette: SharePaletteId }>) => {
     if (next.style !== undefined) setStyleIdx(next.style);
     if (next.palette !== undefined) setPaletteId(next.palette);
-    setAttempt(0);
-    setDead(false);
-    setReady(false);
-  };
-
-  const retrySoon = () => {
-    if (attempt >= 2) {
-      setDead(true);
-      return;
-    }
-    setTimeout(() => setAttempt((a) => a + 1), 1500);
+    setErr('');
   };
 
   useEffect(() => {
@@ -57,7 +53,26 @@ export function ShareCardPicker({ wrapId }: { wrapId: string }) {
     };
   }, [styleIdx]);
 
+  // Instant HTML preview scales a fixed 1200×630 card into the container.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setScale(el.clientWidth / 1200);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Warm the server-rendered PNG in the background so Share / Save is fast.
+  useEffect(() => {
+    const c = new AbortController();
+    const t = setTimeout(() => { fetch(src, { signal: c.signal }).catch(() => {}); }, 400);
+    return () => { clearTimeout(t); c.abort(); };
+  }, [src]);
+
   const file = async () => {
+    setErr('');
     const res = await fetch(src);
     if (!res.ok) throw new Error(`card failed (${res.status})`);
     return new File([await res.blob()], 'productivity-wrapped-2026.png', { type: 'image/png' });
@@ -71,6 +86,8 @@ export function ShareCardPicker({ wrapId }: { wrapId: string }) {
       a.download = `wrapped-2026-${style.id}-${paletteId}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'download failed');
     } finally {
       setBusy(false);
     }
@@ -86,8 +103,9 @@ export function ShareCardPicker({ wrapId }: { wrapId: string }) {
         await save();
         setShared(true);
       }
-    } catch {
-      /* dismissed */
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith('card failed')) setErr(e.message);
+      /* user dismissal stays silent */
     } finally {
       setBusy(false);
     }
@@ -107,17 +125,15 @@ export function ShareCardPicker({ wrapId }: { wrapId: string }) {
         </div>
       </div>
 
-      <div ref={swipe} className="relative overflow-hidden rounded-2xl border border-white/10 touch-pan-y select-none">
-        {!ready && !dead && <Skeleton className="absolute inset-0 h-auto w-full aspect-[1200/630] rounded-none" />}
-        {dead ? (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p className="text-muted-foreground">The card wouldn&apos;t load. The database is briefly unreachable from here.</p>
-            <Button variant="outline" className="rounded-full" onClick={() => { setDead(false); setAttempt((a) => a + 1); }}>Retry</Button>
-          </div>
-        ) : (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img key={`${src}::${attempt}`} src={src} alt={`${style.label} share card preview`} width={1200} height={630} className="w-full h-auto block" draggable={false} onError={retrySoon} onLoad={() => setReady(true)} style={ready ? undefined : { visibility: 'hidden', position: 'absolute' }} />
-        )}
+      <div ref={swipe} className="touch-pan-y select-none">
+        <div ref={box} className="relative overflow-hidden rounded-2xl border border-white/10 aspect-[1200/630]">
+          {scale > 0 && (
+            <div style={{ width: 1200, height: 630, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+              <ShareCardArt result={result} style={style.id} palette={palette} tall={false} />
+            </div>
+          )}
+        </div>
+        <p className="mt-2 font-mono text-xs tracking-widest text-muted-foreground">INSTANT PREVIEW · {style.blurb.toUpperCase()}</p>
       </div>
 
       <div className="flex items-center justify-between">
@@ -152,7 +168,7 @@ export function ShareCardPicker({ wrapId }: { wrapId: string }) {
           Save image
         </Button>
       </div>
+      {err && <p className="text-destructive text-sm">Couldn&apos;t fetch {err}. Check your connection and try again.</p>}
     </div>
   );
 }
-
