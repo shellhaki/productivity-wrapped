@@ -46,10 +46,28 @@ async function withClient<T>(fn: (q: Q) => Promise<T>): Promise<T> {
   }
 }
 
+/** DNS blips (notably the Neon pooler endpoint from some networks) fail the whole
+ *  request. A DNS failure means no query was sent, so one retry is always safe. */
+export function isDnsError(e: unknown): boolean {
+  return !!e && typeof e === 'object' && 'code' in e && ((e as { code?: unknown }).code === 'ENOTFOUND' || (e as { code?: unknown }).code === 'EAI_AGAIN');
+}
+
+export async function withDnsRetry<T>(fn: () => Promise<T>, delayMs = 800): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (!isDnsError(e)) throw e;
+    await new Promise((r) => setTimeout(r, delayMs));
+    return fn();
+  }
+}
+
 /** Parameterised query. Never build SQL from input. */
 export async function sql<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []): Promise<T[]> {
-  if (onWorkers) return withClient((q) => q<T>(text, params));
-  return (await (await pool()).query<T>(text, params)).rows;
+  return withDnsRetry(async () => {
+    if (onWorkers) return withClient((q) => q<T>(text, params));
+    return (await (await pool()).query<T>(text, params)).rows;
+  });
 }
 
 export async function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
