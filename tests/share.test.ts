@@ -9,10 +9,18 @@ const acc = { accent: '#39d353' };
 
 describe('slideContent', () => {
   it('maps total with sources', () => {
-    const c = slideContent({ ...acc, kind: 'total', total: 1482, activeDays: 128, bySource: [{ label: 'GitHub', count: 1400 }], partial: false });
+    const c = slideContent({ ...acc, kind: 'total', total: 1482, activeDays: 128, bySource: [{ label: 'GitHub', count: 1400 }], partial: false, restricted: 0 });
     expect(c.title).toBe('TOTAL PUBLIC ACTIVITY');
     expect(c.big).toBe('1,482');
     expect(c.lines[0]).toBe('128 active days');
+  });
+  it('omits the private line when restricted is zero', () => {
+    const c = slideContent({ ...acc, kind: 'total', total: 100, activeDays: 10, bySource: [], partial: false, restricted: 0 });
+    expect(c.lines.some((l) => l.includes('private'))).toBe(false);
+  });
+  it('adds the count-only private line when restricted is positive', () => {
+    const c = slideContent({ ...acc, kind: 'total', total: 100, activeDays: 10, bySource: [], partial: false, restricted: 120 });
+    expect(c.lines).toContain('Plus 120 in private repos (count only)');
   });
   it('maps best month share', () => {
     const c = slideContent({ ...acc, kind: 'bestMonth', month: 2, count: 214, share: 0.31 });

@@ -148,6 +148,7 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
         <Frame title="Total public activity">
           <Big><Num title="Total public activity" items={s.bySource.map((b) => ({ text: `${b.label}: ${fmt(b.count)}` }))}>{fmt(s.total)}</Num></Big>
           <Line>{s.partial ? 'At least that many ' : ''}public moves over <Num title="Active days" items={[{ text: `${s.activeDays} days with at least one public action` }]}>{fmt(s.activeDays)}</Num> active days.</Line>
+          {s.restricted > 0 && <Small>Plus {fmt(s.restricted)} in private repos — count only, details stay on GitHub.</Small>}
           <p className="s-anim font-mono text-sm text-candy-ink/60">{s.bySource.map((b) => `${b.label} ${fmt(b.count)}`).join(' · ')}</p>
         </Frame>
       );

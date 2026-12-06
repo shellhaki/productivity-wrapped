@@ -140,7 +140,7 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
         <p className="text-xl">Archetype: <span className="font-bold">{r.archetype.name}</span>, because {r.archetype.why}.</p>
         <p className="text-white/60">
           {fmt(st.total)} public moves · {fmt(st.activeDays)} active days · {st.activeWeeks} of {st.weeksElapsed} weeks active
-          {st.github ? ` · ${fmt(st.github.contributions)} GitHub contributions` : ''}
+          {st.github ? ` · ${fmt(st.github.contributions)} GitHub contributions${st.github.restricted > 0 ? ` (+${fmt(st.github.restricted)} private, count only)` : ''}` : ''}
         </p>
       </section>
 

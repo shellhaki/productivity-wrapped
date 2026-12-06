@@ -16,7 +16,7 @@ export function slideContent(s: Slide, name = 'you'): SlideCard {
     case 'total':
       return {
         title: 'TOTAL PUBLIC ACTIVITY', big: fmt(s.total),
-        lines: [`${fmt(s.activeDays)} active days`, ...s.bySource.slice(0, 3).map((b) => `${b.label} ${fmt(b.count)}`)],
+        lines: [`${fmt(s.activeDays)} active days`, ...s.bySource.slice(0, 3).map((b) => `${b.label} ${fmt(b.count)}`), ...(s.restricted > 0 ? [`Plus ${fmt(s.restricted)} in private repos (count only)`] : [])],
       };
     case 'heatmap': {
       const active = Object.values(s.daily).filter((v) => v > 0).length;

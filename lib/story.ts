@@ -12,7 +12,7 @@ export const SOURCE_LABELS: Record<SourceId, string> = {
 export type Slide = { accent: string } & (
   | { kind: 'intro'; name: string; sources: string[]; archetype: string }
   | { kind: 'guess'; answer: number }
-  | { kind: 'total'; total: number; activeDays: number; bySource: { label: string; count: number }[]; partial: boolean }
+  | { kind: 'total'; total: number; activeDays: number; bySource: { label: string; count: number }[]; partial: boolean; restricted: number }
   | { kind: 'heatmap'; daily: Record<string, number>; from: string; to: string }
   | { kind: 'bestMonth'; month: number; count: number; share: number }
   | { kind: 'weekday'; weekday: number[] }
@@ -58,6 +58,7 @@ export function buildStory(i: StoryInput): Slide[] {
     kind: 'total', total: st.total, activeDays: st.activeDays,
     bySource: st.sources.filter((s) => st.bySource[s]).map((s) => ({ label: SOURCE_LABELS[s], count: st.bySource[s]! })),
     partial: Object.values(st.coverage).some((c) => c?.coverage === 'partial'),
+    restricted: st.github?.restricted ?? 0,
   });
   if (st.activeDays >= 2) body.push({ kind: 'heatmap', daily: st.daily, from: st.from, to: st.to });
   if (st.bestMonth) body.push({ kind: 'bestMonth', month: st.bestMonth.month, count: st.bestMonth.count, share: st.bestMonth.share });
@@ -84,6 +85,7 @@ export function buildAppStory(source: SourceId, name: string, st: Stats, githubL
     kind: 'total', total: st.total, activeDays: st.activeDays,
     bySource: [{ label: SOURCE_LABELS[source], count: st.bySource[source] ?? 0 }],
     partial: st.coverage[source]?.coverage === 'partial',
+    restricted: st.github?.restricted ?? 0,
   });
   if (st.activeDays >= 2) body.push({ kind: 'heatmap', daily: st.daily, from: st.from, to: st.to });
   if (st.github?.topRepo) body.push({ kind: 'topProject', repo: st.github.topRepo });
