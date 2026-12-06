@@ -35,3 +35,8 @@ export function sharePalette(id: string | null): SharePalette {
 export function shareCardSrc(wrapId: string, styleId: ShareStyleId, paletteId: SharePaletteId, format: 'wide' | 'story' = 'wide'): string {
   return `/api/og/${encodeURIComponent(wrapId)}?style=${styleId}&palette=${paletteId}&format=${format}`;
 }
+
+/** Step through style indexes with wrap-around. `dir` is +1 (next) or -1 (previous). */
+export function stepStyleIndex(current: number, dir: 1 | -1): number {
+  return (current + dir + SHARE_STYLES.length) % SHARE_STYLES.length;
+}

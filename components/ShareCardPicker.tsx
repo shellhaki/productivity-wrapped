@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { WrapResult } from '@/lib/build';
-import { SHARE_PALETTES, SHARE_STYLES, shareCardSrc, sharePalette, type SharePaletteId } from '@/lib/shareStyles';
+import { SHARE_PALETTES, SHARE_STYLES, shareCardSrc, sharePalette, stepStyleIndex, type SharePaletteId } from '@/lib/shareStyles';
 import { ShareCardArt } from './ShareCardArt';
 import { Button } from './ui/button';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
@@ -32,6 +32,8 @@ export function ShareCardPicker({ wrapId, result }: { wrapId: string; result: Wr
     if (next.palette !== undefined) setPaletteId(next.palette);
     setErr('');
   };
+  const prev = () => reselect({ style: stepStyleIndex(styleIdx, -1) });
+  const next = () => reselect({ style: stepStyleIndex(styleIdx, 1) });
 
   useEffect(() => {
     const el = swipe.current;
@@ -43,7 +45,7 @@ export function ShareCardPicker({ wrapId, result }: { wrapId: string; result: Wr
       const dx = e.clientX - x;
       x = null;
       if (Math.abs(dx) < 40) return;
-      reselect({ style: (styleIdx + (dx < 0 ? 1 : -1) + SHARE_STYLES.length) % SHARE_STYLES.length });
+      reselect({ style: stepStyleIndex(styleIdx, dx < 0 ? 1 : -1) });
     };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
@@ -116,16 +118,26 @@ export function ShareCardPicker({ wrapId, result }: { wrapId: string; result: Wr
       <div className="flex items-center justify-between">
         <p className="font-mono text-sm tracking-widest text-muted-foreground">SWIPE FOR STYLES</p>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" className="rounded-full" aria-label="Previous style" onClick={() => reselect({ style: (styleIdx + SHARE_STYLES.length - 1) % SHARE_STYLES.length })}>
+          <Button variant="outline" size="icon" className="rounded-full" aria-label="Previous style" onClick={prev}>
             <ArrowLeft size={16} aria-hidden="true" />
           </Button>
-          <Button variant="outline" size="icon" className="rounded-full" aria-label="Next style" onClick={() => reselect({ style: (styleIdx + 1) % SHARE_STYLES.length })}>
+          <Button variant="outline" size="icon" className="rounded-full" aria-label="Next style" onClick={next}>
             <ArrowRight size={16} aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      <div ref={swipe} className="touch-pan-y select-none">
+      <div
+        ref={swipe}
+        className="touch-pan-y select-none rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        tabIndex={0}
+        role="group"
+        aria-label={`Share card preview, ${style.label} style. Use left and right arrow keys to switch styles.`}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+          else if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+        }}
+      >
         <div ref={box} className="relative overflow-hidden rounded-2xl border border-white/10 aspect-[1200/630]">
           {scale > 0 && (
             <div style={{ width: 1200, height: 630, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
@@ -142,7 +154,7 @@ export function ShareCardPicker({ wrapId, result }: { wrapId: string; result: Wr
             <ToggleGroupItem key={s.id} value={String(i)} aria-label={`${s.label} style`} className={`h-2 rounded-full p-0 transition-all ${i === styleIdx ? 'w-8 bg-foreground' : 'w-2 bg-white/25 hover:bg-white/50'}`} />
           ))}
         </ToggleGroup>
-        <p className="font-mono text-sm tracking-widest">{style.label.toUpperCase()}</p>
+        <p className="font-mono text-sm tracking-widest" aria-live="polite">{style.label.toUpperCase()}</p>
       </div>
 
       <ToggleGroup value={[paletteId]} onValueChange={(v: string[]) => { if (v.length) reselect({ palette: v[v.length - 1] as SharePaletteId }); }} aria-label="Card palette" className="gap-3">

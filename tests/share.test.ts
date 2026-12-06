@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { devMarkdown } from '@/lib/devMarkdown';
-import { SHARE_PALETTES, SHARE_STYLES, shareCardSrc, sharePalette, shareStyle } from '@/lib/shareStyles';
+import { SHARE_PALETTES, SHARE_STYLES, shareCardSrc, sharePalette, shareStyle, stepStyleIndex } from '@/lib/shareStyles';
 import { gridCells } from '@/lib/shareGrid';
 import { slideContent } from '@/lib/slideContent';
 import type { Slide } from '@/lib/story';
@@ -122,5 +122,16 @@ describe('shareCardSrc', () => {
   });
   it('encodes the wrap id', () => {
     expect(shareCardSrc('a/b?c', 'poster', 'bubblegum')).toBe('/api/og/a%2Fb%3Fc?style=poster&palette=bubblegum&format=wide');
+  });
+});
+
+describe('stepStyleIndex', () => {
+  it('steps forward and backward without wrapping', () => {
+    expect(stepStyleIndex(2, 1)).toBe(3);
+    expect(stepStyleIndex(2, -1)).toBe(1);
+  });
+  it('wraps around both ends of the six styles', () => {
+    expect(stepStyleIndex(5, 1)).toBe(0);
+    expect(stepStyleIndex(0, -1)).toBe(5);
   });
 });
