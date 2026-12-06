@@ -52,6 +52,19 @@ export function isDnsError(e: unknown): boolean {
   return !!e && typeof e === 'object' && 'code' in e && ((e as { code?: unknown }).code === 'ENOTFOUND' || (e as { code?: unknown }).code === 'EAI_AGAIN');
 }
 
+/** Dropped connections mid-query (Neon pooler timeouts, restarts). Unlike a DNS
+ *  failure the query may have reached the server, so these are only safe to
+ *  retry for read-only statements — never for writes. Statement timeouts are
+ *  deliberately excluded: the query ran, it was just slow. */
+export function isTransientDbError(e: unknown): boolean {
+  if (isDnsError(e)) return true;
+  if (!e || typeof e !== 'object') return false;
+  const code = 'code' in e ? (e as { code?: unknown }).code : undefined;
+  if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'EPIPE') return true;
+  const msg = e instanceof Error ? e.message : '';
+  return /connection terminated/i.test(msg);
+}
+
 export async function withDnsRetry<T>(fn: () => Promise<T>, delayMs = 800): Promise<T> {
   try {
     return await fn();
@@ -62,12 +75,28 @@ export async function withDnsRetry<T>(fn: () => Promise<T>, delayMs = 800): Prom
   }
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** One retry for transient failures. DNS failures are always retried (nothing
+ *  was sent); dropped connections only when `readOnly` — retrying a write
+ *  could apply it twice. */
+export async function withDbRetry<T>(fn: () => Promise<T>, readOnly: boolean, delayMs = 800): Promise<T> {
+  try {
+    return await withDnsRetry(fn, delayMs);
+  } catch (e) {
+    if (!readOnly || isDnsError(e) || !isTransientDbError(e)) throw e;
+    await sleep(delayMs);
+    return withDnsRetry(fn, delayMs);
+  }
+}
+
 /** Parameterised query. Never build SQL from input. */
 export async function sql<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []): Promise<T[]> {
-  return withDnsRetry(async () => {
+  const readOnly = /^\s*(select|with)\b/i.test(text);
+  return withDbRetry(async () => {
     if (onWorkers) return withClient((q) => q<T>(text, params));
     return (await (await pool()).query<T>(text, params)).rows;
-  });
+  }, readOnly);
 }
 
 export async function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
