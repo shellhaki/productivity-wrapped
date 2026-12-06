@@ -101,7 +101,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: `radial-gradient(100% 80% at 80% 0%, ${s.accent}38 0%, transparent 55%), linear-gradient(160deg, #04070d 0%, #070d1a 60%, #0b1f5c 100%)`, color: '#eef2ff', padding: pad, fontFamily: 'sans-serif' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tall ? 30 : 20, color: '#9fb3ff', fontFamily: 'monospace' }}>
             <span>WRAPPED 2026</span>
-            <span>{n + 1} / {slides.length}</span>
+            <span>{`${n + 1} / ${slides.length}`}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 32 : 16 }}>
             <div style={{ fontSize: tall ? 40 : 26, color: s.accent, letterSpacing: 4 }}>{c.title}</div>
@@ -117,7 +117,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
               </div>
             )}
           </div>
-          <div style={{ fontSize: tall ? 30 : 20, color: '#9fb3ff' }}>Public data only · {r.name}</div>
+          <div style={{ fontSize: tall ? 30 : 20, color: '#9fb3ff' }}>{`Public data only · ${r.name}`}</div>
         </div>
       ),
       { width, height },

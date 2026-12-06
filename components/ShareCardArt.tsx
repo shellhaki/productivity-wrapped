@@ -11,7 +11,7 @@ function Head({ palette, tall, right }: { palette: SharePalette; tall: boolean; 
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: tall ? 16 : 10 }}>
         <div style={{ width: tall ? 34 : 24, height: tall ? 34 : 24, borderRadius: 8, background: palette.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', color: palette.bg, fontSize: tall ? 20 : 14, fontWeight: 800 }}>#</div>
-        <div style={{ fontFamily: 'monospace', fontSize: tall ? 24 : 16, letterSpacing: 3, fontWeight: 700 }}>MY {YEAR}</div>
+        <div style={{ fontFamily: 'monospace', fontSize: tall ? 24 : 16, letterSpacing: 3, fontWeight: 700 }}>{`MY ${YEAR}`}</div>
       </div>
       <div style={{ fontFamily: 'monospace', fontSize: tall ? 24 : 16, border: `2px solid ${palette.ink}`, borderRadius: 99, padding: tall ? '8px 20px' : '6px 14px', fontWeight: 700 }}>{right}</div>
     </div>
@@ -21,8 +21,8 @@ function Head({ palette, tall, right }: { palette: SharePalette; tall: boolean; 
 function Foot({ tall, name }: { tall: boolean; name: string }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'monospace', fontSize: tall ? 22 : 15 }}>
-      <span>@{name}</span>
-      <span>{YEAR} EDITION</span>
+      <span>{`@${name}`}</span>
+      <span>{`${YEAR} EDITION`}</span>
     </div>
   );
 }
@@ -47,7 +47,7 @@ export function ShareCardArt({ result, style, palette, tall }: { result: WrapRes
           <div style={{ fontSize: tall ? 64 : 40, fontWeight: 800 }}>PUBLIC MOVES</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 12 : 8 }}>
-          <div style={{ fontSize: tall ? 44 : 28, fontWeight: 700 }}>{result.archetype.name} · {fmt(st.activeDays)} active days</div>
+          <div style={{ fontSize: tall ? 44 : 28, fontWeight: 700 }}>{`${result.archetype.name} · ${fmt(st.activeDays)} active days`}</div>
           <Foot tall={tall} name={name} />
         </div>
       </div>
@@ -65,7 +65,7 @@ export function ShareCardArt({ result, style, palette, tall }: { result: WrapRes
           ))}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 12 : 8 }}>
-          <div style={{ fontSize: tall ? 72 : 44, fontWeight: 900 }}>{fmt(st.total)} MOVES</div>
+          <div style={{ fontSize: tall ? 72 : 44, fontWeight: 900 }}>{`${fmt(st.total)} MOVES`}</div>
           <Foot tall={tall} name={name} />
         </div>
       </div>
@@ -96,7 +96,7 @@ export function ShareCardArt({ result, style, palette, tall }: { result: WrapRes
             <div key={l.name} style={{ display: 'flex', flexDirection: 'column', gap: tall ? 10 : 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tall ? 44 : 28, fontWeight: 800 }}>
                 <span>{l.name}</span>
-                <span>{Math.round(l.share * 100)}%</span>
+                <span>{`${Math.round(l.share * 100)}%`}</span>
               </div>
               <div style={{ height: tall ? 14 : 9, borderRadius: 99, background: palette.accent, opacity: 0.45 }}>
                 <div style={{ width: `${Math.max(2, l.share * 100)}%`, height: '100%', borderRadius: 99, background: palette.ink }} />
@@ -142,14 +142,14 @@ export function ShareCardArt({ result, style, palette, tall }: { result: WrapRes
           <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 10 : 6, flex: 1 }}>
             <div style={{ fontFamily: 'monospace', fontSize: tall ? 22 : 15, letterSpacing: 2, opacity: 0.75 }}>TOP LANGUAGES</div>
             {langs.map((l, i) => (
-              <div key={l.name} style={{ fontSize: tall ? 40 : 26, fontWeight: 800 }}>{i + 1} {l.name}</div>
+              <div key={l.name} style={{ fontSize: tall ? 40 : 26, fontWeight: 800 }}>{`${i + 1} ${l.name}`}</div>
             ))}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 10 : 6, flex: 1 }}>
             <div style={{ fontFamily: 'monospace', fontSize: tall ? 22 : 15, letterSpacing: 2, opacity: 0.75 }}>PEAK MOMENTS</div>
             <div style={{ fontSize: tall ? 40 : 26, fontWeight: 800 }}>{st.bestMonth ? MONTHS[st.bestMonth.month] : '—'}</div>
             <div style={{ fontSize: tall ? 24 : 16, opacity: 0.75 }}>Best month</div>
-            <div style={{ fontSize: tall ? 40 : 26, fontWeight: 800 }}>{WEEKDAYS[topDay]}s</div>
+            <div style={{ fontSize: tall ? 40 : 26, fontWeight: 800 }}>{`${WEEKDAYS[topDay]}s`}</div>
             <div style={{ fontSize: tall ? 24 : 16, opacity: 0.75 }}>Best day</div>
           </div>
         </div>
