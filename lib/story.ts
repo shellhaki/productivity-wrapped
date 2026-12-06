@@ -10,7 +10,7 @@ export const SOURCE_LABELS: Record<SourceId, string> = {
 };
 
 export type Slide = { accent: string } & (
-  | { kind: 'intro'; name: string; sources: string[] }
+  | { kind: 'intro'; name: string; sources: string[]; archetype: string }
   | { kind: 'guess'; answer: number }
   | { kind: 'total'; total: number; activeDays: number; bySource: { label: string; count: number }[]; partial: boolean }
   | { kind: 'heatmap'; daily: Record<string, number>; from: string; to: string }
@@ -48,7 +48,7 @@ export type StoryInput = {
 export function buildStory(i: StoryInput): Slide[] {
   const st = i.stats;
   const body: SlideBody[] = [];
-  body.push({ kind: 'intro', name: i.name, sources: st.sources.map((s) => SOURCE_LABELS[s]) });
+  body.push({ kind: 'intro', name: i.name, sources: st.sources.map((s) => SOURCE_LABELS[s]), archetype: i.archetype.name });
   if (st.total === 0) {
     body.push({ kind: 'share' });
     return body.map((b, n) => ({ ...b, accent: ACCENTS[n % ACCENTS.length] }) as Slide);
@@ -79,7 +79,7 @@ export function buildStory(i: StoryInput): Slide[] {
 /** 3 to 5 slides for a single-app wrap, then its share card: no score, no twin. */
 export function buildAppStory(source: SourceId, name: string, st: Stats, githubLogin?: string): Slide[] {
   const ach = achievements(st, githubLogin);
-  const body: SlideBody[] = [{ kind: 'intro', name, sources: [SOURCE_LABELS[source]] }];
+  const body: SlideBody[] = [{ kind: 'intro', name, sources: [SOURCE_LABELS[source]], archetype: SOURCE_LABELS[source] }];
   body.push({
     kind: 'total', total: st.total, activeDays: st.activeDays,
     bySource: [{ label: SOURCE_LABELS[source], count: st.bySource[source] ?? 0 }],

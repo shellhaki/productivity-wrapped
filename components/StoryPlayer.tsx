@@ -1,6 +1,7 @@
 'use client';
 
 import gsap from 'gsap';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -45,7 +46,22 @@ export function StoryPlayer({ slides, wrapId, owner, claimed, isPublic, closeHre
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
 
-  // Swipe on native listeners so the JSX stays free of plain-element handlers;
+  // One authored GSAP move per slide: the new beat sweeps in and its blocks pop.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || reduce) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(el, { x: dirRef.current * 72, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: 'expo.out' });
+      gsap.fromTo(
+        el.querySelectorAll('.s-anim'),
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.5, ease: 'expo.out', stagger: 0.07, delay: 0.08, overwrite: true },
+      );
+    });
+    return () => ctx.revert();
+  }, [i, reduce, slides.length]);
+
+  // Native swipe listeners so the JSX stays free of plain-element handlers;
   // anything interactive or marked data-noswipe never advances the story.
   useEffect(() => {
     const el = swipeBox.current;
@@ -78,60 +94,54 @@ export function StoryPlayer({ slides, wrapId, owner, claimed, isPublic, closeHre
     };
   }, [slides.length]);
 
-  // One authored GSAP move per slide: the new beat sweeps in and its blocks pop.
-  useEffect(() => {
-    const el = stage.current;
-    if (!el || reduce) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(el, { x: dirRef.current * 72, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: 'expo.out' });
-      gsap.fromTo(
-        el.querySelectorAll('.s-anim'),
-        { y: 28, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.5, ease: 'expo.out', stagger: 0.07, delay: 0.08, overwrite: true },
-      );
-    });
-    return () => ctx.revert();
-  }, [i, reduce, slides.length]);
-
   const s = slides[i];
   const field = CANDY_FIELDS[i % CANDY_FIELDS.length];
+  const arrow = 'hidden lg:inline-flex rounded-full border-white/25 text-white hover:bg-white/10 hover:text-white';
   return (
     <EvidenceProvider>
-      <div
-        ref={swipeBox}
-        className="fixed inset-0 overflow-hidden select-none touch-pan-y"
-        style={{ background: field, color: '#0a0a0a' }}
-      >
-        <div className="absolute top-0 inset-x-0 z-20 flex gap-1.5 p-4" aria-hidden="true">
-          {slides.map((sl, n) => (
-            <div key={n} className="h-1.5 flex-1 rounded-full bg-black/15 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#0a0a0a]"
-                style={{ width: n <= i ? '100%' : '0%', transition: reduce ? 'none' : 'width 200ms ease-out' }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="absolute top-7 right-4 z-20 flex items-center gap-3" data-noswipe>
-          <span aria-live="polite" className="tnum font-mono text-sm">{i + 1} / {slides.length}</span>
-          <Button variant="outline" size="sm" className="rounded-full border-black/25 bg-transparent text-[#0a0a0a] hover:bg-black/5" nativeButton={false} render={<Link href={closeHref} />}>Close</Button>
-        </div>
-        <section
-          key={i}
-          ref={stage as React.RefObject<HTMLElement>}
-          className="absolute inset-0"
-          aria-roledescription="slide"
-          aria-label={`${i + 1} of ${slides.length}`}
+      <div className="fixed inset-0 overflow-hidden select-none touch-pan-y bg-ink flex items-center justify-center gap-6">
+        <Button variant="outline" size="icon" aria-label="Previous slide" onClick={() => go(-1)} disabled={i === 0} className={arrow}>
+          <ArrowLeft size={20} aria-hidden="true" />
+        </Button>
+        <div
+          ref={swipeBox}
+          className="relative h-full w-full sm:h-[min(880px,94vh)] sm:w-auto sm:aspect-[9/16] sm:rounded-[2rem] overflow-hidden"
+          style={{ background: field, color: '#0a0a0a' }}
         >
-          <SlideView s={s} ctx={{ wrapId, owner, claimed, isPublic, field }} />
-        </section>
-        <div className="sr-only">
-          <Button variant="link" onClick={() => go(-1)}>Previous slide</Button>
-          <Button variant="link" onClick={() => go(1)}>Next slide</Button>
+          <div className="absolute top-0 inset-x-0 z-20 flex gap-1.5 p-4" aria-hidden="true">
+            {slides.map((sl, n) => (
+              <div key={n} className="h-1.5 flex-1 rounded-full bg-black/15 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#0a0a0a]"
+                  style={{ width: n <= i ? '100%' : '0%', transition: reduce ? 'none' : 'width 200ms ease-out' }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="absolute top-7 right-4 z-20 flex items-center gap-3" data-noswipe>
+            <span aria-live="polite" className="tnum font-mono text-sm">{i + 1} / {slides.length}</span>
+            <Button variant="outline" size="sm" nativeButton={false} className="rounded-full border-black/25 bg-transparent text-[#0a0a0a] hover:bg-black/5" render={<Link href={closeHref} />}>
+              Close
+            </Button>
+          </div>
+          <section
+            key={i}
+            ref={stage as React.RefObject<HTMLElement>}
+            className="absolute inset-0"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${slides.length}`}
+          >
+            <SlideView s={s} ctx={{ wrapId, owner, claimed, isPublic, field }} />
+          </section>
+          <div className="sr-only">
+            <Button variant="link" onClick={() => go(-1)}>Previous slide</Button>
+            <Button variant="link" onClick={() => go(1)}>Next slide</Button>
+          </div>
         </div>
+        <Button variant="outline" size="icon" aria-label="Next slide" onClick={() => go(1)} disabled={i === slides.length - 1} className={arrow}>
+          <ArrowRight size={20} aria-hidden="true" />
+        </Button>
       </div>
     </EvidenceProvider>
   );
 }
-
-

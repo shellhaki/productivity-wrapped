@@ -1,12 +1,15 @@
 'use client';
 
+import { AudioLines, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MONTHS, WEEKDAYS } from '@/lib/metrics';
+import { YEAR } from '@/lib/range';
 import type { Slide } from '@/lib/story';
 import { api, fmt } from './api';
 import { Num } from './Evidence';
 import { Heatmap } from './Heatmap';
+import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Label } from './ui/label';
@@ -15,7 +18,7 @@ type Ctx = { wrapId?: string; owner?: boolean; claimed?: boolean; isPublic?: boo
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="h-full w-full flex flex-col justify-center px-7 sm:px-16 py-24 gap-6 text-candy-ink">
+    <div className="h-full w-full flex flex-col justify-safe-center overflow-y-auto px-7 sm:px-16 pt-20 pb-10 gap-6 text-candy-ink">
       <h2 className="s-anim font-display font-black uppercase tracking-tight leading-[0.95] text-4xl sm:text-6xl max-w-4xl">
         {title}
       </h2>
@@ -63,7 +66,7 @@ function Sentence({ s }: { s: Extract<Slide, { kind: 'sentence' }> }) {
   const n = roast ? s.roast : s.kind_;
   return (
     <Frame title="Your year in one sentence">
-      <p className="s-anim font-display font-black uppercase leading-[0.95] tracking-tight text-4xl sm:text-7xl max-w-5xl">{n.text}</p>
+      <p className="s-anim font-display font-black uppercase leading-[0.95] tracking-tight text-[clamp(1.5rem,3.5vh+1rem,3rem)] max-w-5xl">{n.text}</p>
       <div className="s-anim flex items-center gap-3 w-fit" data-noswipe>
         <Checkbox id="roast" checked={roast} onCheckedChange={(v) => setRoast(v === true)} className="size-6 border-black/40 data-[state=checked]:bg-candy-ink data-[state=checked]:text-white" />
         <Label htmlFor="roast" className="text-lg text-candy-ink">Roast me (habits only)</Label>
@@ -107,13 +110,37 @@ function Twin({ ctx }: { s: Extract<Slide, { kind: 'twin' }>; ctx: Ctx }) {
 
 export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
   switch (s.kind) {
-    case 'intro':
+    case 'intro': {
+      const cells = [1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1];
       return (
-        <Frame title={s.name}>
-          <Line>Your year in public, from {s.sources.join(', ')}.</Line>
-          <Small>Tap the right side to go on, the left to go back. Tap any underlined number to see where it comes from.</Small>
-        </Frame>
+        <div className="h-full w-full flex flex-col justify-between px-7 sm:px-10 pt-20 pb-8">
+          <div className="s-anim flex items-center justify-between font-mono text-xs tracking-widest">
+            <span>■ PRODUCTIVITY WRAPPED</span>
+            <Badge variant="outline" className="rounded-full border-candy-ink/60 text-candy-ink font-mono text-xs tracking-widest">
+              <AudioLines size={14} aria-hidden="true" /> {s.archetype.toUpperCase()}
+            </Badge>
+          </div>
+          <p className="s-anim font-display font-black uppercase leading-[0.85] tracking-tight text-[clamp(4.5rem,22vw,9.5rem)]">{YEAR}</p>
+          <div className="s-anim flex items-end gap-5">
+            <div className="grid grid-cols-5 gap-1.5" aria-hidden="true">
+              {cells.map((c, n) => (
+                <span key={n} className="size-5 rounded-[5px] sm:size-6" style={{ background: c ? '#0a0a0a' : 'rgba(10,10,10,0.15)' }} />
+              ))}
+            </div>
+            <div className="size-24 rounded-3xl bg-success sm:size-28" style={{ transform: 'rotate(8deg)', boxShadow: '8px 8px 0 #0a0a0a' }} aria-hidden="true" />
+          </div>
+          <div className="s-anim">
+            <p className="font-display font-black uppercase leading-[0.95] tracking-tight text-3xl sm:text-4xl max-w-xs">
+              Your year in public is ready.
+            </p>
+            <div className="mt-3 flex items-end justify-between">
+              <p className="font-mono text-xs tracking-widest opacity-70">@{s.name}<br />{YEAR} EDITION</p>
+              <p className="font-mono text-xs tracking-widest">TAP <ArrowRight size={14} className="inline" aria-hidden="true" /></p>
+            </div>
+          </div>
+        </div>
       );
+    }
     case 'guess':
       return <Guess s={s} />;
     case 'total':
