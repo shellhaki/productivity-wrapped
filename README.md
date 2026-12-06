@@ -112,6 +112,7 @@ Contributor mode is cheaper ($0.10 per 1M input tokens, $0.20 per 1M output toke
 - `POST /api/wrap/[id]/publish`: makes a wrap public or private, and can drop sources that are not proven.
 - `POST /api/app-wrap`: single-app wrap, computed on request and not stored.
 - `GET /api/og/app/[source]/[handle]`: the single-app share card.
+- `GET /api/og/[id]?style=&palette=`: share-studio artwork (6 styles × 6 palettes) used by the summary picker, plus `?slide=` filmstrip images.
 - `GET /api/badge/[id]`: the README badge (public wraps only).
 - `GET /api/cron/cleanup`: the daily cleanup job.
 - `/vs/[a]/[b]`: compares two claimed, public wraps.

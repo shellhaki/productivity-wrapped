@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { slideContent } from '@/lib/slideContent';
 import { devMarkdown } from '@/lib/devMarkdown';
+import { SHARE_PALETTES, SHARE_STYLES, sharePalette, shareStyle } from '@/lib/shareStyles';
+import { gridCells } from '@/lib/shareGrid';
+import { slideContent } from '@/lib/slideContent';
 import type { Slide } from '@/lib/story';
 
 const acc = { accent: '#39d353' };
@@ -75,5 +77,38 @@ describe('devMarkdown', () => {
     expect(d.body).toContain('Built in public.');
     expect(d.body).toContain('[proof](https://x.example)');
     expect(d.body).toContain('http://localhost:3000/api/badge/abc/card');
+  });
+});
+
+describe('shareGrid', () => {
+  it('returns empty for garbage dates instead of throwing', () => {
+    expect(gridCells({}, 'not-a-date', 'also-bad')).toEqual([]);
+    expect(gridCells({}, '2026-12-31', '2026-01-01')).toEqual([]);
+  });
+  it('pads Monday-first with leading blanks', () => {
+    // 2026-01-01 is a Thursday -> 3 blanks, then the day value.
+    const cells = gridCells({ '2026-01-01': 5 }, '2026-01-01', '2026-01-01');
+    expect(cells.slice(0, 3)).toEqual([null, null, null]);
+    expect(cells[3]).toBe(5);
+  });
+});
+
+describe('shareStyles', () => {
+  it('has six styles with unique ids', () => {
+    expect(SHARE_STYLES).toHaveLength(6);
+    expect(new Set(SHARE_STYLES.map((s) => s.id)).size).toBe(6);
+  });
+  it('has six palettes with unique ids and hex colors', () => {
+    expect(SHARE_PALETTES).toHaveLength(6);
+    expect(new Set(SHARE_PALETTES.map((p) => p.id)).size).toBe(6);
+    for (const p of SHARE_PALETTES) {
+      expect(p.bg).toMatch(/^#[0-9a-f]{6}$/);
+      expect(p.ink).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+  it('falls back to poster and bubblegum for unknown ids', () => {
+    expect(shareStyle('nope').id).toBe('poster');
+    expect(shareStyle(null).id).toBe('poster');
+    expect(sharePalette('nope').id).toBe('bubblegum');
   });
 });

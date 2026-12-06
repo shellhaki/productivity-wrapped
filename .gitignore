@@ -50,3 +50,6 @@ next-env.d.ts
 !.dev.vars.example
 
 .hstack/ui/references/
+
+# impeccable run logs (keep brief/decision/design, ignore noisy logs)
+.impeccable/*.log

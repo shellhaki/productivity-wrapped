@@ -2,9 +2,11 @@ import { ImageResponse } from 'next/og';
 import { fail } from '@/lib/api';
 import { MONTHS } from '@/lib/metrics';
 import { getSession } from '@/lib/session';
+import { sharePalette, shareStyle } from '@/lib/shareStyles';
 import { slideContent } from '@/lib/slideContent';
 import type { Slide } from '@/lib/story';
 import { canView, ensureResult, getWrap } from '@/lib/wraps';
+import { ShareCardArt } from '@/components/ShareCardArt';
 
 const SIZES = { story: { width: 1080, height: 1920 }, wide: { width: 1200, height: 630 } } as const;
 
@@ -82,6 +84,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const pad = tall ? 96 : 64;
 
   const slideParam = url.searchParams.get('slide');
+  const styleParam = url.searchParams.get('style');
+  if (styleParam !== null) {
+    const st = shareStyle(styleParam);
+    const pal = sharePalette(url.searchParams.get('palette'));
+    return new ImageResponse(<ShareCardArt result={r} style={st.id} palette={pal} tall={tall} />, { width, height });
+  }
   if (slideParam !== null) {
     const n = Number(slideParam);
     const slides = r.slides;

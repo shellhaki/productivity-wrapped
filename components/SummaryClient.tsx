@@ -9,6 +9,8 @@ import { api, fmt } from './api';
 import { DevPublisher } from './DevPublisher';
 import { FilmstripButton } from './FilmstripButton';
 import { Progress } from './Progress';
+import { Separator } from './ui/separator';
+import { ShareCardPicker } from './ShareCardPicker';
 import { devMarkdown } from '@/lib/devMarkdown';
 import { slideContent } from '@/lib/slideContent';
 import { Button } from './ui/button';
@@ -195,6 +197,8 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
                   </ul>
                 </CollapsibleContent>
               </Collapsible>
+              <Separator className="max-w-2xl" />
+              <ShareCardPicker wrapId={id} />
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const o = vsOther.trim().split('/').filter(Boolean).pop(); if (o) router.push(`/vs/${id}/${o}`); }}>
                 <Input value={vsOther} onChange={(e) => setVsOther(e.target.value)} placeholder="Another public Wrapped link" className="flex-1" />
                 <Button variant="outline">Compare</Button>

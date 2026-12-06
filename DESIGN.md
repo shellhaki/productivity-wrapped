@@ -157,7 +157,10 @@ Pills for controls and chips (full radius), 16px cards, 2.5px grid blocks, hairl
 - Full-bleed candy, oversized display figure, setlist evidence rows, light-bar progress, GSAP expo-out entrance with staggered blocks.
 
 ### Signature: city blocks
-- Strict-grid squares that ignite with activity; the brand motif on hero and heatmap.
+- Strict-grid squares that ignite with activity; the brand motif on hero, heatmap and fetching screen.
+
+### Signature: share studio
+- 6 styles (poster, giant, grid, minimal, languages, rhythm) × 6 palettes (bubblegum, lime, cyan, butter, tangerine, midnight); text is always ink on its field. Swipeable preview, native Share with download fallback, Save image, per-slide cards list.
 
 ## Do's and Don'ts
 
