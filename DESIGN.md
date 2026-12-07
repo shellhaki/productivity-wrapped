@@ -70,7 +70,7 @@ Supersedes the earlier Night City record below in spirit: the approved direction
 
 **Creative North Star: "The Candy Light-Show"**
 
-Each story beat owns one flat candy field; the app around it stays dark. Gabarito Black headlines, Figtree body, DM Mono only for handles and numbers. GSAP choreographs slide changes; an Aurora wash lives behind the hero only.
+Each story beat owns one flat candy field; the app around it stays dark. Gabarito Black headlines, Figtree body, DM Mono only for handles and numbers. GSAP choreographs slide changes; an Aurora wash opens behind the hero and echoes behind the close, with faint CityGrid streets under both.
 
 **Key Characteristics:**
 - Flat candy story fields, black ink type, no gradients on fields.

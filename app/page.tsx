@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AliasForm } from '@/components/AliasForm';
 import Aurora from '@/components/Aurora';
+import { CityGrid } from '@/components/CityGrid';
 import { SampleWrap } from '@/components/SampleWrap';
 import { StoryTeaser } from '@/components/StoryTeaser';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,7 @@ export default function Home() {
   return (
     <main className="relative flex-1 flex flex-col justify-center overflow-hidden px-6 sm:px-16 py-12 gap-10">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px]" aria-hidden="true">
+        <CityGrid className="absolute inset-x-0 top-0 mx-auto w-full max-w-6xl opacity-50 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
         <div className="absolute inset-0 bg-[radial-gradient(90%_100%_at_50%_0%,rgba(245,63,214,0.25),transparent_70%)] motion-reduce:block hidden" />
         <div className="absolute inset-0 motion-reduce:hidden">
           <Aurora colorStops={['#f53fd6', '#ffd249', '#a4f6f8']} amplitude={1.1} speed={0.5} opacity={0.45} />
@@ -50,6 +52,15 @@ export default function Home() {
         </div>
       </div>
       <div className="relative w-full">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <CityGrid className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-6xl opacity-40 [mask-image:radial-gradient(80%_100%_at_50%_100%,black,transparent)]" />
+          <div className="absolute inset-x-0 bottom-0 h-[560px]">
+            <div className="absolute inset-0 bg-[radial-gradient(90%_100%_at_50%_100%,rgba(164,246,248,0.16),transparent_70%)] motion-reduce:block hidden" />
+            <div className="absolute inset-0 motion-reduce:hidden">
+              <Aurora colorStops={['#a4f6f8', '#ffd249', '#f53fd6']} direction="bottom" amplitude={1} speed={0.4} opacity={0.35} />
+            </div>
+          </div>
+        </div>
         <StoryTeaser />
       </div>
     </main>
