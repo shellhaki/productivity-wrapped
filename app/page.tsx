@@ -53,9 +53,15 @@ export default function Home() {
       </div>
       <div className="relative w-full -mx-6 px-6 sm:-mx-16 sm:px-16">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <CityGrid className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-6xl opacity-40 [mask-image:radial-gradient(80%_100%_at_50%_100%,black,transparent)]" />
+          <div className="absolute inset-x-0 bottom-0 overflow-hidden opacity-40 [mask-image:radial-gradient(100%_100%_at_50%_100%,black,transparent)]">
+            <div className="flex justify-center">
+              {[0, 1, 2, 3, 4].map((n) => (
+                <CityGrid key={n} className="w-[480px] shrink-0" />
+              ))}
+            </div>
+          </div>
           <div className="absolute inset-x-0 bottom-0 h-[560px]">
-            <div className="absolute inset-0 bg-[radial-gradient(90%_100%_at_50%_100%,rgba(164,246,248,0.16),transparent_70%)] motion-reduce:block hidden" />
+            <div className="absolute inset-0 bg-[radial-gradient(120%_100%_at_50%_100%,rgba(164,246,248,0.16),transparent_70%)] motion-reduce:block hidden" />
             <div className="absolute inset-0 motion-reduce:hidden">
               <Aurora colorStops={['#a4f6f8', '#ffd249', '#f53fd6']} direction="bottom" amplitude={1} speed={0.4} opacity={0.35} />
             </div>

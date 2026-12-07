@@ -18,7 +18,8 @@ export function teaserSlides(): Slide[] {
       accent, kind: 'languages',
       languages: [
         { name: 'TypeScript', share: 0.52, isNew: false },
-        { name: 'Python', share: 0.31, isNew: true },
+        // isNew badge omitted on purpose: the badge row wraps in the 400px teaser frame.
+        { name: 'Python', share: 0.31, isNew: false },
         { name: 'Go', share: 0.17, isNew: false },
       ],
       proven: true,
