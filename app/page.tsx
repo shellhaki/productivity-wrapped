@@ -51,7 +51,7 @@ export default function Home() {
           </nav>
         </div>
       </div>
-      <div className="relative w-full">
+      <div className="relative w-full -mx-6 px-6 sm:-mx-16 sm:px-16">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           <CityGrid className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-6xl opacity-40 [mask-image:radial-gradient(80%_100%_at_50%_100%,black,transparent)]" />
           <div className="absolute inset-x-0 bottom-0 h-[560px]">
