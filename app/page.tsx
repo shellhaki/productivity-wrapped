@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AliasForm } from '@/components/AliasForm';
 import Aurora from '@/components/Aurora';
 import { SampleWrap } from '@/components/SampleWrap';
+import { StoryTeaser } from '@/components/StoryTeaser';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -47,6 +48,9 @@ export default function Home() {
             <Button size="sm" variant="outline" className="rounded-full" nativeButton={false} render={<Link href="/remove" />}>Remove my data</Button>
           </nav>
         </div>
+      </div>
+      <div className="relative w-full">
+        <StoryTeaser />
       </div>
     </main>
   );
