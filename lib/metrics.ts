@@ -54,6 +54,7 @@ export type Stats = {
   github: null | {
     contributions: number; commits: number; prs: number; prsMerged: number; reviews: number; issues: number; restricted: number; stars: number;
     topRepo: RepoRef | null; reposCreated: RepoRef[]; quietRepos: RepoRef[]; topNewRepo: RepoRef | null;
+    repoSplit: { name: string; url?: string; commits: number; own: boolean }[];
     firstExternal: { title: string; url: string; date: string } | null;
     languages: LangShare[]; newLanguagesProven: boolean; releases: number;
   };
@@ -195,6 +196,11 @@ export function computeStats(results: Partial<Record<SourceId, FetchResult>>, tz
       languages,
       newLanguagesProven: !!prevLangs,
       releases: ghActs.filter((a) => a.type === 'release').length,
+      repoSplit: commitRepos
+        .map((a) => ({ name: a.title ?? '', url: a.url, commits: a.metrics?.commits ?? 0, own: hasTag(a, 'own') }))
+        .filter((r) => r.name && r.commits > 0)
+        .sort((a, b) => b.commits - a.commits || a.name.localeCompare(b.name))
+        .slice(0, 6),
     };
   }
 

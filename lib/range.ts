@@ -7,6 +7,11 @@ export function yearRange(now: Date = new Date()): { from: Date; to: Date } {
   return { from: YEAR_START, to: now < YEAR_END ? now : YEAR_END };
 }
 
+/** A complete past year in UTC: 1 January to 31 December. */
+export function fullYearRange(year: number): { from: Date; to: Date } {
+  return { from: new Date(Date.UTC(year, 0, 1)), to: new Date(Date.UTC(year, 11, 31, 23, 59, 59)) };
+}
+
 /**
  * Sources with exact timestamps are fetched with 14 hours of slack either side, so a user far east
  * or west of UTC still gets their local 1 January. Metrics then filter by local date.

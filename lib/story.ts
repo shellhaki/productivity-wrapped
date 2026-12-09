@@ -2,6 +2,7 @@ import { achievements, MONTHS, type Achievement, type LangShare, type RepoRef, t
 import type { Narrative } from './narrate';
 import type { Archetype, Score } from './score';
 import type { SourceId } from './types';
+import type { YoY } from './yoy';
 
 export const SOURCE_LABELS: Record<SourceId, string> = {
   github: 'GitHub', dev: 'DEV', medium: 'Medium', npm: 'npm', hn: 'Hacker News', codeforces: 'Codeforces', leetcode: 'LeetCode',
@@ -15,9 +16,11 @@ export type Slide = { accent: string } & (
   | { kind: 'total'; total: number; activeDays: number; bySource: { label: string; count: number }[]; partial: boolean; restricted: number }
   | { kind: 'heatmap'; daily: Record<string, number>; from: string; to: string }
   | { kind: 'bestMonth'; month: number; count: number; share: number }
+  | { kind: 'yoy'; yoy: YoY }
   | { kind: 'weekday'; weekday: number[] }
   | { kind: 'lateNight'; time: string; date: string; url?: string; count: number }
   | { kind: 'topProject'; repo: RepoRef }
+  | { kind: 'reposplit'; repos: RepoRef[] }
   | { kind: 'languages'; languages: LangShare[]; proven: boolean }
   | { kind: 'graveyard'; repos: RepoRef[] }
   | { kind: 'writing'; posts: number; solves: number; comments: number; topPost: Stats['topPost'] }
@@ -43,6 +46,7 @@ export type StoryInput = {
   score: Score;
   narrative: { kind: Narrative; roast: Narrative };
   twin: boolean;
+  yoy: YoY | null;
 };
 
 export function buildStory(i: StoryInput): Slide[] {
@@ -62,9 +66,11 @@ export function buildStory(i: StoryInput): Slide[] {
   });
   if (st.activeDays >= 2) body.push({ kind: 'heatmap', daily: st.daily, from: st.from, to: st.to });
   if (st.bestMonth) body.push({ kind: 'bestMonth', month: st.bestMonth.month, count: st.bestMonth.count, share: st.bestMonth.share });
+  if (i.yoy) body.push({ kind: 'yoy', yoy: i.yoy });
   if (st.activeDays >= 7) body.push({ kind: 'weekday', weekday: st.weekday });
   if (st.lateNight) body.push({ kind: 'lateNight', time: st.lateNight.time, date: st.lateNight.date, url: st.lateNight.url, count: st.lateNightCount });
   if (st.github?.topRepo) body.push({ kind: 'topProject', repo: st.github.topRepo });
+  if (st.github && st.github.repoSplit.length > 1) body.push({ kind: 'reposplit', repos: st.github.repoSplit.map((r) => ({ name: r.name, url: r.url, value: r.commits })) });
   if (st.github?.languages.length) body.push({ kind: 'languages', languages: st.github.languages.slice(0, 6), proven: st.github.newLanguagesProven });
   if (st.github?.quietRepos.length) body.push({ kind: 'graveyard', repos: st.github.quietRepos.slice(0, 6) });
   if (st.posts || st.solves) body.push({ kind: 'writing', posts: st.posts, solves: st.solves, comments: st.comments, topPost: st.topPost });
@@ -89,6 +95,7 @@ export function buildAppStory(source: SourceId, name: string, st: Stats, githubL
   });
   if (st.activeDays >= 2) body.push({ kind: 'heatmap', daily: st.daily, from: st.from, to: st.to });
   if (st.github?.topRepo) body.push({ kind: 'topProject', repo: st.github.topRepo });
+  if (st.github && st.github.repoSplit.length > 1) body.push({ kind: 'reposplit', repos: st.github.repoSplit.map((r) => ({ name: r.name, url: r.url, value: r.commits })) });
   else if (st.posts || st.solves) body.push({ kind: 'writing', posts: st.posts, solves: st.solves, comments: st.comments, topPost: st.topPost });
   else if (st.bestMonth) body.push({ kind: 'bestMonth', month: st.bestMonth.month, count: st.bestMonth.count, share: st.bestMonth.share });
   if (ach.length) body.push({ kind: 'achievements', items: ach.slice(0, 4) });

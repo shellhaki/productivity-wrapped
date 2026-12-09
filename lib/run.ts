@@ -1,6 +1,6 @@
 import { sql } from './db';
 import { SourceError } from './errors';
-import { yearRange, widen, YEAR } from './range';
+import { fullYearRange, yearRange, widen, YEAR } from './range';
 import { ADAPTERS } from './sources';
 import type { FetchResult, Profile, SourceId, SourceRecord } from './types';
 
@@ -47,11 +47,11 @@ export async function lookup(source: SourceId, handle: string): Promise<LookupOu
 }
 
 /** One source's year, from the 6-hour cache or the source itself. Never throws. */
-export async function fetchSource(source: SourceId, handle: string, now = new Date()): Promise<SourceRecord> {
-  const key = `year:${YEAR}:${source}:${handle.toLowerCase()}`;
+export async function fetchSource(source: SourceId, handle: string, now = new Date(), year = YEAR): Promise<SourceRecord> {
+  const key = `year:${year}:${source}:${handle.toLowerCase()}`;
   const hit = await cacheGet<{ result: FetchResult; fetchedAt: string }>(key);
   if (hit) return { status: 'ok', result: hit.result, fetchedAt: hit.fetchedAt };
-  const { from, to } = yearRange(now);
+  const { from, to } = year === YEAR ? yearRange(now) : fullYearRange(year);
   // GitHub's calendar works in whole days, so it gets the exact year; timestamped sources get slack.
   const range = source === 'github' ? { from, to } : widen(from, to);
   try {

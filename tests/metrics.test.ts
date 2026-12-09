@@ -58,4 +58,15 @@ describe('computeStats', () => {
     expect(a.map((x) => x.id)).toEqual(['biggest_day', 'streak', 'best_month']);
     expect(a[0].evidence[0].url).toBe('https://github.com/octo?tab=overview&from=2026-03-10&to=2026-03-10');
   });
+  it('ranks commit repos, ties broken by name, zero-commit repos dropped', () => {
+    const repo = (title: string, commits: number, tags = ['detail', 'commits', 'own']): Activity => (
+      { source: 'github', type: 'repo', at: '2026-02-01', count: 0, title, url: `https://github.com/octo/${title}`, metrics: { commits }, tags }
+    );
+    const s = computeStats({ github: res([repo('zebra', 5), repo('alpha', 5), repo('mid', 3), repo('empty', 0)]) }, 'UTC', '2026-01-01', '2026-03-31');
+    expect(s.github?.repoSplit).toEqual([
+      { name: 'alpha', url: 'https://github.com/octo/alpha', commits: 5, own: true },
+      { name: 'zebra', url: 'https://github.com/octo/zebra', commits: 5, own: true },
+      { name: 'mid', url: 'https://github.com/octo/mid', commits: 3, own: true },
+    ]);
+  });
 });

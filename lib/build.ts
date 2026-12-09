@@ -6,8 +6,9 @@ import { archetype, computeScore, type Archetype, type Score } from './score';
 import { buildAppStory, buildStory, type Slide } from './story';
 import type { FetchResult, SourceId } from './types';
 import type { ModelCall } from './narrate';
+import { yoyDeltas, type YoY } from './yoy';
 
-export const RESULT_VERSION = 1;
+export const RESULT_VERSION = 2;
 
 export type WrapResult = {
   version: number;
@@ -19,6 +20,7 @@ export type WrapResult = {
   narrative: { kind: Narrative; roast: Narrative };
   slides: Slide[];
   githubLogin?: string;
+  yoy: YoY | null;
 };
 
 /** The year in the user's local dates: 1 January to today (or 31 December). */
@@ -37,9 +39,13 @@ export async function buildResult(opts: {
   handles: Partial<Record<SourceId, string>>;
   twin: boolean;
   model?: ModelCall | null;
+  prevResults?: Partial<Record<SourceId, FetchResult>>;
 }): Promise<WrapResult> {
   const { fromDate, toDate } = localRange(opts.tz, opts.to);
   const stats = computeStats(opts.results, opts.tz, fromDate, toDate);
+  const yoy = opts.prevResults
+    ? yoyDeltas(stats, computeStats(opts.prevResults, opts.tz, `${YEAR - 1}-01-01`, `${YEAR - 1}-12-31`))
+    : null;
   const ach = achievements(stats, opts.handles.github);
   const arch = archetype(stats);
   const score = computeScore(stats);
@@ -47,8 +53,8 @@ export async function buildResult(opts: {
   const model = opts.model === undefined ? modelFromEnv() : opts.model;
   const [kind, roast] = await Promise.all([narrate(facts, 'kind', model), narrate(facts, 'roast', model)]);
   const narrative = { kind, roast };
-  const slides = buildStory({ name: opts.name, stats, achievements: ach, archetype: arch, score, narrative, twin: opts.twin });
-  return { version: RESULT_VERSION, name: opts.name, stats, achievements: ach, archetype: arch, score, narrative, slides, githubLogin: opts.handles.github };
+  const slides = buildStory({ name: opts.name, stats, achievements: ach, archetype: arch, score, narrative, twin: opts.twin, yoy });
+  return { version: RESULT_VERSION, name: opts.name, stats, achievements: ach, archetype: arch, score, narrative, slides, githubLogin: opts.handles.github, yoy };
 }
 
 export function buildAppResult(source: SourceId, handle: string, result: FetchResult, tz: string, to: Date) {

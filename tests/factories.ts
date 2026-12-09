@@ -15,6 +15,7 @@ export function mkStats(o: Partial<Stats> = {}): Stats {
 export function mkGithub(o: Partial<NonNullable<Stats['github']>> = {}): NonNullable<Stats['github']> {
   return {
     contributions: 0, commits: 0, prs: 0, prsMerged: 0, reviews: 0, issues: 0, restricted: 0, stars: 0, topRepo: null, reposCreated: [], quietRepos: [],
+    repoSplit: [],
     topNewRepo: null, firstExternal: null, languages: [], newLanguagesProven: false, releases: 0,
     ...o,
   };

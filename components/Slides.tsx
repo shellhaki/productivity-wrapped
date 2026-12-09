@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MONTHS, WEEKDAYS } from '@/lib/metrics';
 import { YEAR } from '@/lib/range';
+import { fmtDelta } from '@/lib/yoy';
 import type { Slide } from '@/lib/story';
 import { api, fmt } from './api';
 import { Num } from './Evidence';
@@ -166,6 +167,16 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
           <Line><Num title={`${MONTHS[s.month]} total`} items={[{ text: `${fmt(s.count)} of your year's activity, ${Math.round(s.share * 100)}%` }]}>{fmt(s.count)}</Num> moves, {Math.round(s.share * 100)}% of your year.</Line>
         </Frame>
       );
+    case 'yoy': {
+      const d = s.yoy;
+      return (
+        <Frame title="Versus last year">
+          <Big><Num title="Year-over-year moves" items={[{ text: `${fmtDelta(d.dTotal)} moves vs 2025` }]}>{fmtDelta(d.dTotal)}</Num></Big>
+          <Line>{fmtDelta(d.dActiveDays)} active days{d.dScore === null ? '' : <>, <Num title="Year-over-year score" items={[{ text: `${fmtDelta(d.dScore)} points vs 2025` }]}>{fmtDelta(d.dScore)}</Num> points</>} vs 2025.</Line>
+          <Small>Longest streak {fmtDelta(d.dStreakDays)} days. Computed from both years&apos; public data.</Small>
+        </Frame>
+      );
+    }
     case 'weekday': {
       const max = Math.max(...s.weekday, 1);
       const top = s.weekday.indexOf(max);
@@ -209,6 +220,27 @@ export function SlideView({ s, ctx }: { s: Slide; ctx: Ctx }) {
           </ul>
         </Frame>
       );
+    case 'reposplit': {
+      const splitTotal = s.repos.reduce((n, r) => n + r.value, 0);
+      return (
+        <Frame title="Where your code went">
+          <ul className="s-anim divide-y divide-black/10 border-y border-black/10 max-w-2xl">
+            {s.repos.map((r) => {
+              const share = splitTotal ? r.value / splitTotal : 0;
+              return (
+                <li key={r.name} className="py-3">
+                  <div className="flex justify-between text-2xl sm:text-3xl font-bold">
+                    <span>{r.url ? <a href={r.url} onClick={stop} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{r.name}</a> : r.name}</span>
+                    <span className="tnum">{fmt(r.value)}</span>
+                  </div>
+                  <div className="mt-2 h-2 rounded-full bg-black/10"><div className="h-2 rounded-full bg-candy-ink" style={{ width: `${Math.max(2, share * 100)}%` }} /></div>
+                </li>
+              );
+            })}
+          </ul>
+        </Frame>
+      );
+    }
     case 'graveyard':
       return (
         <Frame title="Quiet repo graveyard">

@@ -12,6 +12,7 @@ import { Progress } from './Progress';
 import { Separator } from './ui/separator';
 import { ShareCardPicker } from './ShareCardPicker';
 import { devMarkdown } from '@/lib/devMarkdown';
+import { fmtDelta } from '@/lib/yoy';
 import { slideContent } from '@/lib/slideContent';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
@@ -143,6 +144,19 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
           {st.github ? ` · ${fmt(st.github.contributions)} GitHub contributions${st.github.restricted > 0 ? ` (+${fmt(st.github.restricted)} private, count only)` : ''}` : ''}
         </p>
       </section>
+
+      {r.yoy && (
+        <section aria-labelledby="yoy" className="space-y-4">
+          <h2 id="yoy" className="font-display text-4xl sm:text-5xl font-semibold uppercase tracking-tight">Versus last year</h2>
+          <p className="text-xl">
+            {fmtDelta(r.yoy.dTotal)} public moves · {fmtDelta(r.yoy.dActiveDays)} active days
+            {r.yoy.dScore === null ? '' : ` · ${fmtDelta(r.yoy.dScore)} points`} vs 2025.
+          </p>
+          <p className="text-white/60">
+            Longest streak {fmtDelta(r.yoy.dStreakDays)} days. Computed from both years&apos; public data.
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="twin" className="space-y-4">
         <h2 id="twin" className="font-display text-4xl sm:text-5xl font-semibold uppercase tracking-tight">Productivity twin</h2>

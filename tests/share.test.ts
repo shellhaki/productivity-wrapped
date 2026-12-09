@@ -46,7 +46,24 @@ describe('slideContent', () => {
     const c = slideContent({ ...acc, kind: 'weekday', weekday: [1, 5, 9, 3, 2, 0, 0] });
     expect(c.big).toBe('Wednesday');
   });
-  it('counts heatmap active days', () => {
+  it('maps the repo split with counts', () => {
+    const repos = [
+      { name: 'alpha', url: 'https://github.com/octo/alpha', value: 120 },
+      { name: 'beta', url: 'https://github.com/octo/beta', value: 30 },
+    ];
+    const c = slideContent({ ...acc, kind: 'reposplit', repos });
+    expect(c.title).toBe('WHERE YOUR CODE WENT');
+    expect(c.big).toBe('alpha');
+    expect(c.lines).toEqual(['alpha 120', 'beta 30']);
+    for (const l of c.lines) expect(typeof l).toBe('string');
+  });
+  it('maps year-over-year deltas as signed strings', () => {
+    const yoy = { prevTotal: 400, prevActiveDays: 80, prevStreakDays: 9, prevScore: 70, dTotal: -50, dActiveDays: 20, dStreakDays: 0, dScore: null };
+    const c = slideContent({ ...acc, kind: 'yoy', yoy });
+    expect(c.title).toBe('VERSUS LAST YEAR');
+    expect(c.big).toBe('-50');
+    expect(c.lines).toEqual(['+20 active days', 'no score to compare']);
+  });  it('counts heatmap active days', () => {
     const c = slideContent({ ...acc, kind: 'heatmap', daily: { '2026-01-01': 2, '2026-01-02': 0 }, from: '2026-01-01', to: '2026-12-03' });
     expect(c.big).toBe('1 days');
   });

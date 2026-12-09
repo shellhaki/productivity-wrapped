@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { buildResult, RESULT_VERSION, type WrapResult } from './build';
 import { sql } from './db';
-import { yearRange } from './range';
+import { fetchSource } from './run';
+import { YEAR, yearRange } from './range';
 import type { SourceId, SourceRecord } from './types';
 
 export type Handles = Partial<Record<SourceId, string>>;
@@ -84,7 +85,17 @@ export async function ensureResult(w: WrapRow): Promise<WrapResult | null> {
     const r = w.stats?.sources?.[s];
     if (r?.status === 'ok' && r.result) results[s] = r.result;
   }
-  const result = await buildResult({ name: displayName(w.handles), tz: w.tz, results, to: yearRange().to, handles: w.handles, twin: w.claimed });
+  // Previous-year pass for year-over-year deltas: same sources, cached 6h,
+  // each isolated so one slow source never blocks the rest.
+  const prevEntries = await Promise.all(
+    (Object.keys(w.handles) as SourceId[]).map(async (s) => {
+      const r = await fetchSource(s, w.handles[s]!, new Date(), YEAR - 1);
+      return [s, r.status === 'ok' && r.result ? r.result : null] as const;
+    }),
+  );
+  const prevResults: Parameters<typeof buildResult>[0]['prevResults'] = {};
+  for (const [s, r] of prevEntries) if (r) prevResults[s] = r;
+  const result = await buildResult({ name: displayName(w.handles), tz: w.tz, results, prevResults, to: yearRange().to, handles: w.handles, twin: w.claimed });
   const score = result.score.kind === 'score' ? result.score.score : null;
   // Only store if the sources did not change while we were building.
   await sql(

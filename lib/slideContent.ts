@@ -1,4 +1,5 @@
 import { MONTHS, WEEKDAYS } from './metrics';
+import { fmtDelta } from './yoy';
 import type { Slide } from './story';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -24,6 +25,11 @@ export function slideContent(s: Slide, name = 'you'): SlideCard {
     }
     case 'bestMonth':
       return { title: 'YOUR BEST MONTH', big: MONTHS[s.month], lines: [`${fmt(s.count)} moves`, `${Math.round(s.share * 100)}% of the year`] };
+    case 'yoy':
+      return {
+        title: 'VERSUS LAST YEAR', big: fmtDelta(s.yoy.dTotal),
+        lines: [`${fmtDelta(s.yoy.dActiveDays)} active days`, s.yoy.dScore === null ? 'no score to compare' : `${fmtDelta(s.yoy.dScore)} points`],
+      };
     case 'weekday': {
       const top = s.weekday.indexOf(Math.max(...s.weekday));
       return { title: 'WEEKLY RHYTHM', big: WEEKDAYS[top], lines: [`${WEEKDAYS[top]} leads the week`] };
@@ -35,6 +41,8 @@ export function slideContent(s: Slide, name = 'you'): SlideCard {
       };
     case 'topProject':
       return { title: 'TOP PROJECT', big: trunc(s.repo.name, 20), lines: [`${fmt(s.repo.value)} commits this year`] };
+    case 'reposplit':
+      return { title: 'WHERE YOUR CODE WENT', big: trunc(s.repos[0]?.name ?? '—', 20), lines: s.repos.slice(0, 5).map((r) => `${r.name} ${fmt(r.value)}`) };
     case 'languages':
       return { title: 'LANGUAGES', big: trunc(s.languages[0]?.name ?? '—', 16), lines: s.languages.slice(0, 5).map((l) => `${l.name} ${Math.round(l.share * 100)}%`) };
     case 'graveyard':
