@@ -2,7 +2,6 @@
 
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { teaserSlides } from '@/lib/teaser';
 import { EvidenceProvider } from './Evidence';
@@ -89,7 +88,6 @@ export function StoryTeaser() {
         </Button>
       </div>
       <p className="font-mono text-xs tracking-widest text-muted-foreground">SYNTHETIC DEMO · YOUR NUMBERS REPLACE THESE</p>
-      <Button className="rounded-full font-bold" nativeButton={false} render={<Link href="#alias" />}>Make your own</Button>
     </section>
   );
 }
