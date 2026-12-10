@@ -3,10 +3,10 @@ import { buildResult, RESULT_VERSION, type WrapResult } from './build';
 import { sql } from './db';
 import { fetchSource } from './run';
 import { YEAR, yearRange } from './range';
-import type { SourceId, SourceRecord } from './types';
+import type { FetchResult, SourceId, SourceRecord } from './types';
 
 export type Handles = Partial<Record<SourceId, string>>;
-export type WrapStats = { sources?: Partial<Record<SourceId, SourceRecord>>; result?: WrapResult };
+export type WrapStats = { sources?: Partial<Record<SourceId, SourceRecord>>; prev?: Partial<Record<SourceId, FetchResult | null>>; result?: WrapResult };
 export type WrapRow = {
   id: string;
   session: string;
@@ -51,13 +51,21 @@ export function canView(w: WrapRow, session: string | null): boolean {
 }
 
 /** Atomic per-source write: parallel fetches never overwrite each other. Drops the built result. */
-export async function setSource(id: string, source: SourceId, record: SourceRecord): Promise<void> {
+export async function setSource(id: string, source: SourceId, record: SourceRecord, prev?: FetchResult | null): Promise<void> {
   await sql(
     `update wraps set stats = jsonb_set(coalesce(stats, '{}'::jsonb) - 'result', '{sources}',
        coalesce(stats->'sources', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb))
      where id = $1`,
     [id, source, JSON.stringify(record)],
   );
+  if (prev !== undefined) {
+    await sql(
+      `update wraps set stats = jsonb_set(coalesce(stats, '{}'::jsonb) - 'result', '{prev}',
+         coalesce(stats->'prev', '{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb))
+        where id = $1`,
+      [id, source, JSON.stringify(prev)],
+    );
+  }
 }
 
 export async function dropResult(id: string): Promise<void> {
@@ -85,16 +93,24 @@ export async function ensureResult(w: WrapRow): Promise<WrapResult | null> {
     const r = w.stats?.sources?.[s];
     if (r?.status === 'ok' && r.result) results[s] = r.result;
   }
-  // Previous-year pass for year-over-year deltas: same sources, cached 6h,
-  // each isolated so one slow source never blocks the rest.
-  const prevEntries = await Promise.all(
-    (Object.keys(w.handles) as SourceId[]).map(async (s) => {
-      const r = await fetchSource(s, w.handles[s]!, new Date(), YEAR - 1);
-      return [s, r.status === 'ok' && r.result ? r.result : null] as const;
-    }),
-  );
+  // Previous-year pass for year-over-year deltas: prefer the per-source 2025
+  // records stored by POST /source (progress-visible, cached 6h). Backfill any
+  // missing year in place — slow once per cache window, then cached.
   const prevResults: Parameters<typeof buildResult>[0]['prevResults'] = {};
-  for (const [s, r] of prevEntries) if (r) prevResults[s] = r;
+  const missing = (Object.keys(w.handles) as SourceId[]).filter((s) => w.handles[s] && !(w.stats?.prev && s in w.stats.prev));
+  if (missing.length) {
+    const filled = await Promise.all(
+      missing.map(async (s) => {
+        const r = await fetchSource(s, w.handles[s]!, new Date(), YEAR - 1);
+        return [s, r.status === 'ok' && r.result ? r.result : null] as const;
+      }),
+    );
+    for (const [s, r] of filled) if (r) prevResults[s] = r;
+  }
+  for (const s of Object.keys(w.handles) as SourceId[]) {
+    const pr = w.stats?.prev?.[s];
+    if (pr) prevResults[s] = pr;
+  }
   const result = await buildResult({ name: displayName(w.handles), tz: w.tz, results, prevResults, to: yearRange().to, handles: w.handles, twin: w.claimed });
   const score = result.score.kind === 'score' ? result.score.score : null;
   // Only store if the sources did not change while we were building.

@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
-import { MONTHS } from '@/lib/metrics';
-import { api, fmt } from './api';
+import { api } from './api';
 import { Skeleton } from './ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from './ui/table';
+import { compareRows } from '@/lib/vs';
 import type { WrapView } from './useWrap';
 import { NotFound } from './WrapClient';
 
@@ -24,15 +24,12 @@ export function VsClient({ params }: { params: Promise<{ a: string; b: string }>
   if (!views) return <main className="flex-1 p-16"><Skeleton className="h-12 w-2/3" /><Skeleton className="mt-4 h-64 w-full" /></main>;
   const [x, y] = views.map((v) => v.result!);
   if (!x || !y) return <NotFound message="One of these Wrapped is still loading." />;
-  const rows: [string, (r: typeof x) => string][] = [
-    ['Public moves', (r) => fmt(r.stats.total)],
-    ['Active days', (r) => fmt(r.stats.activeDays)],
-    ['Active weeks', (r) => `${r.stats.activeWeeks} / ${r.stats.weeksElapsed}`],
-    ['Longest streak', (r) => (r.stats.longestStreak ? `${r.stats.longestStreak.days} days` : '—')],
-    ['Best month', (r) => (r.stats.bestMonth ? MONTHS[r.stats.bestMonth.month] : '—')],
-    ['Archetype', (r) => r.archetype.name],
-    ['Public output score', (r) => (r.score.kind === 'score' ? `${r.score.score} ${r.score.grade}` : 'not enough data')],
-  ];
+  const rows = compareRows(x, y);
+  const cell = (side: 'a' | 'b', v: string, w: 'a' | 'b' | null) => (
+    <TableCell className={`py-4 tnum ${side === 'a' ? 'text-right' : ''} ${w === null ? '' : w === side ? 'font-black text-foreground' : 'font-normal text-muted-foreground'}`}>
+      {v}
+    </TableCell>
+  );
   return (
     <main className="flex-1 px-6 sm:px-16 py-12 max-w-4xl w-full mx-auto">
       <h1 className="font-display font-black uppercase tracking-tight leading-[0.95] text-4xl sm:text-6xl break-words">
@@ -40,11 +37,11 @@ export function VsClient({ params }: { params: Promise<{ a: string; b: string }>
       </h1>
       <Table className="mt-10 text-lg sm:text-2xl">
         <TableBody>
-          {rows.map(([label, f]) => (
-            <TableRow key={label}>
-              <TableCell className="py-4 text-right font-bold w-1/3 tnum">{f(x)}</TableCell>
-              <TableCell className="py-4 text-center text-muted-foreground text-sm sm:text-base">{label}</TableCell>
-              <TableCell className="py-4 font-bold w-1/3 tnum">{f(y)}</TableCell>
+          {rows.map((r) => (
+            <TableRow key={r.label}>
+              {cell('a', r.a, r.winner)}
+              <TableCell className="py-4 text-center text-muted-foreground text-sm sm:text-base">{r.label}</TableCell>
+              {cell('b', r.b, r.winner)}
             </TableRow>
           ))}
         </TableBody>

@@ -37,7 +37,7 @@ Name: Productivity Wrapped 2026. Voice: public-data-only, "nothing linked until 
 
 ## Evidence on Hand
 
-Live routes and adapters in `app/`, `lib/sources/`, `lib/metrics.ts`, `lib/score.ts`, `lib/twin.ts`, `lib/story.ts`, `lib/narrate.ts`; `schema.sql` (wraps, claims, twin_pool, source_cache, blocked, rate_limits, removals); `docs/spec.md`; Vitest suites (`tests/`, 104 tests, fixtures, no network). No invented testimonials, customers, benchmarks, or pricing — do not fabricate.
+Live routes and adapters in `app/`, `lib/sources/`, `lib/metrics.ts`, `lib/score.ts`, `lib/twin.ts`, `lib/story.ts`, `lib/narrate.ts`; `schema.sql` (wraps, claims, twin_pool, source_cache, blocked, rate_limits, removals); `docs/spec.md`; Vitest suites (`tests/`, 141 tests, fixtures, no network). No invented testimonials, customers, benchmarks, or pricing — do not fabricate.
 
 ## Product Principles
 

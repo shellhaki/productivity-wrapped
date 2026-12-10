@@ -115,7 +115,7 @@ Contributor mode is cheaper ($0.10 per 1M input tokens, $0.20 per 1M output toke
 - `GET /api/og/[id]?style=&palette=`: share-studio artwork (6 styles × 6 palettes) used by the summary picker, plus `?slide=` filmstrip images.
 - `GET /api/badge/[id]`: the README badge (public wraps only).
 - `GET /api/cron/cleanup`: the daily cleanup job.
-- `/vs/[a]/[b]`: compares two claimed, public wraps.
+- `/vs/[a]/[b]`: compares two claimed, public wraps. `/vs/[a]`: challenge page for one public wrap with an opponent picker.
 - `?s=N` on `/w/[id]`: opens the story at slide N.
 
 ### Extra tables beyond the spec's schema

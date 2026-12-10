@@ -189,6 +189,7 @@ export function SummaryClient({ params }: { params: Promise<{ id: string }> }) {
             <div className="space-y-4">
               <div className="flex flex-wrap gap-3">
                 <Copy text={shareUrl} label="Copy public link" />
+                <Copy text={`${origin}/vs/${id}/`} label="Copy challenge link" />
                 <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<a href={`/api/og/${id}?format=story`} target="_blank" />}>Story card 1080×1920</Button>
                 <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<a href={`/api/og/${id}?format=wide`} target="_blank" />}>Wide card 1200×630</Button>
                 <Copy text={`[![Public output 2026](${origin}/api/badge/${id})](${shareUrl})`} label="Copy README badge" />
