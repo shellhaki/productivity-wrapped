@@ -88,6 +88,7 @@ export function StoryTeaser() {
         </Button>
       </div>
       <p className="font-mono text-xs tracking-widest text-muted-foreground">SYNTHETIC DEMO · YOUR NUMBERS REPLACE THESE</p>
+      <p className="-mt-2 text-muted-foreground text-center max-w-md">Every Wrapped compares: last year and head-to-heads included.</p>
     </section>
   );
 }
